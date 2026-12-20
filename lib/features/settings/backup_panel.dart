@@ -1,3 +1,5 @@
+import 'package:crypto/crypto.dart';
+import '../../core/services/media_service.dart';
 import 'package:flutter/services.dart';
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
@@ -66,28 +68,35 @@ class _BackupPanelState extends ConsumerState<BackupPanel> {
     try {
       final current = ref.read(bumpAppProvider);
       final app = ref.read(bumpAppProvider.notifier);
-      File? file;
+      final files = <File>[];
       if (reading) {
-        final picked = await FilePicker.platform.pickFiles();
-        final path = picked?.files.single.path;
-        if (path == null || !mounted) return;
-        file = File(path);
-        if (await file.length() > BackupService.limit) {
-          throw const FormatException('文件超过 96 MB 上限');
+        final picked = await FilePicker.platform.pickFiles(allowMultiple: true);
+        if (picked == null || !mounted) return;
+        for (final f in picked.files) {
+          if (f.path == null) throw const FormatException('文件不可用');
+          files.add(File(f.path!));
         }
+        if (files.isEmpty) return;
       }
-      if (!mounted) return;
       final pass = await _password(reading);
       if (pass == null || !mounted) return;
-      if (file == null) {
-        final bytes = await BackupService.create(app.backupData(), pass);
-        if (!mounted) return;
-        final result = await FilePicker.platform.saveFile(
-            fileName: 'xiaoman-${DateTime.now().millisecondsSinceEpoch}.xmb',
-            bytes: bytes);
-        if (result != null) _notice('加密备份已导出');
+      if (!reading) {
+        final stamp = DateTime.now().millisecondsSinceEpoch;
+        await for (final (i, total, bytes)
+            in BackupService.volumes(app.backupData(), pass)) {
+          if (!mounted) return;
+          final result = await FilePicker.platform.saveFile(
+              fileName: 'xiaoman-$stamp-$i-of-$total.xmb', bytes: bytes);
+          if (result == null) {
+            _notice('导出未完成，请重新备份');
+            return;
+          }
+        }
+        await app.personal(
+            {'backupDate': DateTime.now().toIso8601String().substring(0, 10)});
+        _notice('加密备份已导出');
       } else {
-        final data = await BackupService.read(await file.readAsBytes(), pass);
+        final data = await BackupService.restoreVolumes(files, pass);
         if (!mounted) return;
         final ok = await showDialog<bool>(
             context: context,
@@ -123,7 +132,42 @@ class _BackupPanelState extends ConsumerState<BackupPanel> {
       final current = ref.read(bumpAppProvider);
       final app = ref.read(bumpAppProvider.notifier);
       final text = (await Clipboard.getData(Clipboard.kTextPlain))?.text ?? '';
-      final data = BackupService.legacy(text);
+      final missing = <String>{};
+      var data = BackupService.legacy(text, missing: missing);
+      final photos = <String, String>{};
+      if (missing.isNotEmpty && mounted) {
+        final pick = await showDialog<bool>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+                    title: Text('旧版引用了 ${missing.length} 张图片'),
+                    content: const Text(
+                        '可以多选原始图片，通过内容校验自动关联。旧应用私有目录和经过压缩的副本无法自动恢复，请保留原应用。'),
+                    actions: [
+                      TextButton(
+                          onPressed: () => Navigator.pop(ctx, false),
+                          child: const Text('只导入文字')),
+                      FilledButton(
+                          onPressed: () => Navigator.pop(ctx, true),
+                          child: const Text('选择原图'))
+                    ]));
+        if (pick == null) return;
+        if (pick) {
+          final selection =
+              await FilePicker.platform.pickFiles(allowMultiple: true);
+          if (selection == null) return;
+          for (final entry in selection.files) {
+            if (entry.path == null || entry.size > 25 * 1024 * 1024) continue;
+            final bytes = await File(entry.path!).readAsBytes();
+            final hash = sha256.convert(bytes).toString();
+            if (missing.contains(hash)) {
+              photos[hash] = await MediaService.importImage(bytes);
+            }
+          }
+          missing.clear();
+          data = BackupService.legacy(text, photos: photos, missing: missing);
+        }
+      }
+
       data['medicine'] = current.medicine.toJson();
       if (!mounted) return;
       final ok = await showDialog<bool>(
@@ -131,7 +175,7 @@ class _BackupPanelState extends ConsumerState<BackupPanel> {
           builder: (ctx) => AlertDialog(
                   title: const Text('导入旧版孕期记录？'),
                   content: Text(
-                      '含 ${data["checkups"].length} 项产检、${data["healthMetrics"].length} 条体征、${data["diaryEntries"].length} 篇日记。将替换当前孕期档案，保留用药计划和记录。旧版导出不含照片和报告原图，请保留旧应用。请先备份。'),
+                      '含 ${data["checkups"].length} 项产检、${data["healthMetrics"].length} 条体征、${data["diaryEntries"].length} 篇日记。将替换当前孕期档案，保留用药计划和记录。匹配 ${photos.length} 张原图，仍缺 ${missing.length} 张，请保留旧应用。请先备份。'),
                   actions: [
                     TextButton(
                         onPressed: () => Navigator.pop(ctx),
@@ -163,7 +207,8 @@ class _BackupPanelState extends ConsumerState<BackupPanel> {
         const Text('加密备份',
             style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
         const SizedBox(height: 6),
-        const Text('包含用药计划与历史、孕期记录、日记照片、报告和紧急联系人。密钥和家庭码留在本机。文件上限 96 MB。',
+        const Text(
+            '包含用药计划与历史、孕期记录、日记照片、报告和紧急联系人。密钥和家庭码留在本机。图片较多时自动分卷，请逐个保存，恢复时同时选中全部分卷。',
             style: TextStyle(height: 1.5, fontSize: 13)),
         const SizedBox(height: 14),
         if (busy)
@@ -182,6 +227,6 @@ class _BackupPanelState extends ConsumerState<BackupPanel> {
           ]),
         TextButton(
             onPressed: busy ? null : importOld,
-            child: const Text('从剪贴板导入 3.x 记录（不含图片）'))
+            child: const Text('导入 3.x 记录并匹配原图'))
       ]));
 }

@@ -1,3 +1,4 @@
+import 'features/settings/privacy.dart';
 import 'features/medicine/medicine_screen.dart';
 import 'features/medicine/reminders.dart';
 import 'dart:async';
@@ -76,6 +77,11 @@ class _XiaoManAppState extends ConsumerState<XiaoManApp> {
         !ref.read(bumpAppProvider).config.isInitialized) {
       return;
     }
+    if (Reminders.action?.payload == 'visit') {
+      Reminders.action = null;
+      router.go('/checkups');
+      return;
+    }
     if (router.routeInformationProvider.value.uri.path != '/medicine') {
       router.push('/medicine');
     }
@@ -88,6 +94,10 @@ class _XiaoManAppState extends ConsumerState<XiaoManApp> {
         DateTime(now.year, now.month, now.day + 1).difference(now), _refresh);
     ref.read(bumpAppProvider.notifier).refreshDay();
     final snapshot = ref.read(bumpAppProvider);
+    if (snapshot.loaded) {
+      unawaited(ref.read(bumpAppProvider.notifier).resumeFamily());
+      unawaited(ref.read(bumpAppProvider.notifier).scheduleVisits());
+    }
     if (snapshot.loaded && snapshot.medicine.plans.isNotEmpty) {
       Reminders.sync(snapshot.medicine);
     }
@@ -95,6 +105,19 @@ class _XiaoManAppState extends ConsumerState<XiaoManApp> {
 
   GoRouter _ensureRouter(bool isInitialized) {
     return _router ??= GoRouter(
+      redirect: (_, state) {
+        if (!ref.read(bumpAppProvider).config.isInitialized &&
+            state.uri.path != '/onboarding') {
+          return '/onboarding';
+        }
+        if (state.uri.scheme == 'xiaomantide') {
+          return const ['/medicine', '/tools/kicks', '/checkups']
+                  .contains(state.uri.path)
+              ? state.uri.path
+              : '/home';
+        }
+        return null;
+      },
       initialLocation: isInitialized ? '/home' : '/onboarding',
       routes: [
         GoRoute(
@@ -269,16 +292,32 @@ class _XiaoManAppState extends ConsumerState<XiaoManApp> {
     final router = _ensureRouter(isInitialized);
     if (first && isInitialized) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) Reminders.sync(ref.read(bumpAppProvider).medicine);
+        if (mounted) {
+          Reminders.sync(ref.read(bumpAppProvider).medicine);
+          ref.read(bumpAppProvider.notifier).scheduleVisits();
+        }
       });
+    }
+
+    final prefs = ref.watch(bumpAppProvider.select((s) => s.personal));
+    ThemeData apply(ThemeData theme) {
+      final index = prefs['accent'];
+      if (index != 1 && index != 2) return theme;
+      final color =
+          index == 1 ? const Color(0xff485ca6) : const Color(0xffa04b38);
+      return theme.copyWith(
+          colorScheme: theme.colorScheme.copyWith(primary: color),
+          filledButtonTheme: FilledButtonThemeData(
+              style: FilledButton.styleFrom(
+                  backgroundColor: color, foregroundColor: Colors.white)));
     }
 
     return MaterialApp.router(
       title: '小满孕记',
       locale: const Locale('zh', 'CN'),
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
+      theme: apply(AppTheme.light()),
+      darkTheme: apply(AppTheme.dark()),
       themeMode: darkMode ? ThemeMode.dark : ThemeMode.light,
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
@@ -291,9 +330,14 @@ class _XiaoManAppState extends ConsumerState<XiaoManApp> {
       ],
       builder: (context, child) {
         final media = MediaQuery.of(context);
-        final clamped = media.textScaler.scale(1.0).clamp(0.85, 1.0);
+        final clamped = media.textScaler
+            .scale(1.0)
+            .clamp(prefs["large"] == true ? 1.13 : 0.85, 1.25);
         return MediaQuery(
-          data: media.copyWith(textScaler: TextScaler.linear(clamped)),
+          data: media.copyWith(
+              disableAnimations:
+                  media.disableAnimations || prefs['quiet'] == true,
+              textScaler: TextScaler.linear(clamped)),
           child: Column(children: [
             if (failed)
               Material(
@@ -316,7 +360,10 @@ class _XiaoManAppState extends ConsumerState<XiaoManApp> {
                             child: const Text('重试',
                                 style: TextStyle(color: AppColors.alertRed)))
                       ]))),
-            Expanded(child: child ?? const SizedBox.shrink())
+            Expanded(
+                child: PrivacyGate(
+                    enabled: prefs['lock'] == true,
+                    child: child ?? const SizedBox.shrink()))
           ]),
         );
       },

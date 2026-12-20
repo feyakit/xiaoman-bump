@@ -13,6 +13,7 @@ import 'sync_service.dart';
 const _uuid = Uuid();
 
 class BumpAppState {
+  final Map<String, dynamic> personal;
   final PillBox medicine;
   final bool loaded;
   final bool loadFailed;
@@ -29,6 +30,7 @@ class BumpAppState {
   final String todayDateKey;
 
   const BumpAppState({
+    this.personal = const {},
     this.medicine = const PillBox(),
     this.loaded = false,
     this.loadFailed = false,
@@ -61,6 +63,7 @@ class BumpAppState {
   }
 
   BumpAppState copyWith({
+    Map<String, dynamic>? personal,
     PillBox? medicine,
     bool? loaded,
     bool? saveFailed,
@@ -76,6 +79,7 @@ class BumpAppState {
     String? todayDateKey,
   }) {
     return BumpAppState(
+      personal: personal ?? this.personal,
       medicine: medicine ?? this.medicine,
       loaded: loaded ?? this.loaded,
       saveFailed: saveFailed ?? this.saveFailed,
@@ -155,6 +159,7 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
       state = BumpAppState(
         loaded: true,
         config: config,
+        personal: Map<String, dynamic>.from(map['personal'] ?? {}),
         medicine: PillBox.fromJson(map['medicine']),
         kickSessions: (map['kickSessions'] as List<dynamic>? ?? [])
             .map((e) => KickSession.fromJson(e as Map<String, dynamic>))
@@ -187,6 +192,18 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
     }
   }
 
+  Future<void> personal(Map<String, dynamic> patch) async {
+    state = state.copyWith(personal: {...state.personal, ...patch});
+    await _persist();
+  }
+
+  Future<void> addHabit(String name) async {
+    if (name.trim().isEmpty) return;
+    state =
+        state.copyWith(todayHabits: {name.trim(): false, ...state.todayHabits});
+    await _persist();
+  }
+
   Future<void> retrySave() async {
     await _persist();
     await Reminders.sync(state.medicine);
@@ -195,6 +212,7 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
   Future<void> _persist() async {
     if (!state.loaded) throw const SyncFailure('档案尚未载入');
     final payload = {
+      'personal': state.personal,
       'medicine': state.medicine.toJson(),
       'ancestor': _ancestor,
       'scope': _scope,
@@ -320,6 +338,79 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
     await _persist();
   }
 
+  List<Map> trash(String label, Map data) => [
+        {
+          'label': label,
+          'date': DateTime.now().toIso8601String().substring(0, 10),
+          'data': data
+        },
+        ...List<Map>.from(state.personal['trash'] ?? [])
+      ].take(30).toList();
+  Future<void> recover(int index) async {
+    final list = List<Map>.from(state.personal['trash'] ?? []);
+    if (index >= list.length) return;
+    final entry = list.removeAt(index),
+        row = Map<String, dynamic>.from(entry['data']);
+    final p = {...state.personal, 'trash': list};
+    bool fresh(Iterable<dynamic> rows) => !rows.any((v) => v.id == row['id']);
+    switch (entry['label']) {
+      case '育儿':
+        p['baby'] = [row, ...(state.personal['baby'] ?? [])];
+        break;
+      case '胎动':
+        if (fresh(state.kickSessions)) {
+          state = state.copyWith(
+              kickSessions: [KickSession.fromJson(row), ...state.kickSessions]);
+        }
+        break;
+      case '体征':
+        if (fresh(state.healthMetrics)) {
+          state = state.copyWith(healthMetrics: [
+            HealthMetric.fromJson(row),
+            ...state.healthMetrics
+          ]);
+        }
+        break;
+      case '清单':
+        if (fresh(state.checklist)) {
+          state = state.copyWith(
+              checklist: [ChecklistItem.fromJson(row), ...state.checklist]);
+        }
+        break;
+      case '日记':
+        if (fresh(state.diaryEntries)) {
+          state = state.copyWith(
+              diaryEntries: [DiaryEntry.fromJson(row), ...state.diaryEntries]);
+        }
+        break;
+    }
+    await personal(p);
+  }
+
+  bool _autoRunning = false;
+  Future<void> resumeFamily() async {
+    if (_autoRunning || !canMerge || state.personal['autoFamily'] != true) {
+      return;
+    }
+    _autoRunning = true;
+    try {
+      var error = await pullFromCloud(merge: true);
+      if (error == null &&
+          jsonEncode(_ancestor) != jsonEncode(toSyncPayload()) &&
+          state.personal['autoFamily'] == true) {
+        error = await pushToCloud();
+      }
+      await personal({
+        'syncResult':
+            error ?? '上次同步成功 · ${DateTime.now().toString().substring(0, 16)}'
+      });
+    } catch (_) {
+      /* storage failure is surfaced by the global banner */
+    } finally {
+      _autoRunning = false;
+    }
+  }
+
   Future<void> addKickSession(KickSession session) async {
     refreshDay();
     final updated = [session, ...state.kickSessions];
@@ -330,7 +421,10 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
   }
 
   Future<void> deleteKickSession(String id) async {
+    final old = state.kickSessions.where((e) => e.id == id).firstOrNull;
+    if (old == null) return;
     state = state.copyWith(
+      personal: {...state.personal, 'trash': trash('胎动', old.toJson())},
       kickSessions: state.kickSessions.where((e) => e.id != id).toList(),
     );
     await _persist();
@@ -354,7 +448,10 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
   }
 
   Future<void> deleteHealthMetric(String id) async {
+    final old = state.healthMetrics.where((e) => e.id == id).firstOrNull;
+    if (old == null) return;
     state = state.copyWith(
+      personal: {...state.personal, 'trash': trash('体征', old.toJson())},
       healthMetrics: state.healthMetrics.where((e) => e.id != id).toList(),
     );
     await _persist();
@@ -365,8 +462,17 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
       ..sort((a, b) => a.weekNumber.compareTo(b.weekNumber));
     state = state.copyWith(checkups: updated);
     await _persist();
+    await scheduleVisits();
   }
 
+  Future<void> scheduleVisits({bool request = false}) => Reminders.visits(
+      state.checkups
+          .where((e) =>
+              !e.isCompleted &&
+              e.scheduledDate != null &&
+              state.personal['visit:${e.id}']?['提醒'] == '是')
+          .map((e) => e.scheduledDate!),
+      request: request);
   Future<void> updateCheckup(CheckupItem item) async {
     final updated = state.checkups
         .map((e) => e.id == item.id ? item : e)
@@ -374,6 +480,7 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
       ..sort((a, b) => a.weekNumber.compareTo(b.weekNumber));
     state = state.copyWith(checkups: updated);
     await _persist();
+    await scheduleVisits();
   }
 
   Future<void> toggleChecklistItem(String id) async {
@@ -402,7 +509,10 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
   }
 
   Future<void> deleteChecklistItem(String id) async {
+    final old = state.checklist.where((e) => e.id == id).firstOrNull;
+    if (old == null) return;
     state = state.copyWith(
+      personal: {...state.personal, 'trash': trash('清单', old.toJson())},
       checklist: state.checklist.where((e) => e.id != id).toList(),
     );
     await _persist();
@@ -425,7 +535,10 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
   }
 
   Future<void> deleteDiaryEntry(String id) async {
+    final old = state.diaryEntries.where((e) => e.id == id).firstOrNull;
+    if (old == null) return;
     state = state.copyWith(
+      personal: {...state.personal, 'trash': trash('日记', old.toJson())},
       diaryEntries: state.diaryEntries.where((e) => e.id != id).toList(),
     );
     await _persist();
@@ -501,6 +614,7 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
         _scope = FamilySyncService.scope(state.config);
         state = next;
         await _persist();
+        await scheduleVisits();
       });
   Future<String?> undoPull() => _sync(() async {
         final backup = _undo;
@@ -513,6 +627,7 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
         _undo = null;
         state = next;
         await _persist();
+        await scheduleVisits();
       });
   BumpAppState _decode(Map<String, dynamic> payload) {
     for (final field in [
@@ -572,6 +687,7 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
   }
 
   Map<String, dynamic> backupData() => {
+        'personal': state.personal,
         'medicine': state.medicine.toJson(),
         ...toSyncPayload(),
         'exportedAt': DateTime.now().toIso8601String(),
@@ -587,8 +703,10 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
         'todayMoods': state.todayMoods,
       };
 
-  String exportAllAsJson() => const JsonEncoder.withIndent('  ')
-      .convert(backupData()..remove('medicine'));
+  String exportAllAsJson() =>
+      const JsonEncoder.withIndent('  ').convert(backupData()
+        ..remove('medicine')
+        ..remove('personal'));
 
   Future<String?> restore(Map<String, dynamic> data, BumpAppState expected) =>
       _sync(() async {
@@ -615,6 +733,12 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
         final today = _dateKey(DateTime.now());
         final sameDay = data['todayDateKey'] == today;
         final restored = shared.copyWith(
+            personal: {
+              ...Map<String, dynamic>.from(data['personal'] ?? state.personal),
+              'lock': state.personal['lock'],
+              'backupDate': state.personal['backupDate'],
+              'autoFamily': false
+            },
             medicine: PillBox.fromJson(data['medicine']),
             config: cfg,
             todayDateKey: today,
@@ -631,6 +755,7 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
         try {
           await _persist();
           await Reminders.sync(restored.medicine);
+          await scheduleVisits();
         } catch (_) {
           if (identical(state.config, restored.config)) {
             _scope = old.$1;

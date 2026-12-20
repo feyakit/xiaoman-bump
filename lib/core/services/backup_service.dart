@@ -10,7 +10,8 @@ import 'media_service.dart';
 /// XMB1: salt followed by length-prefixed AES-GCM boxes. The first box
 /// authenticates the manifest, including the ordered media digests.
 class BackupService {
-  static Map<String, dynamic> legacy(String text) {
+  static Map<String, dynamic> legacy(String text,
+      {Map<String, String> photos = const {}, Set<String>? missing}) {
     if (text.length > 4000000) throw const FormatException();
     final doc = jsonDecode(text) as Map<String, dynamic>;
     final c = doc['config'] as Map<String, dynamic>;
@@ -37,11 +38,19 @@ class BackupService {
       ])
         key: doc[key] as List,
     };
-    for (final row in data['checkups']) {
-      row['reportImagePaths'] = [];
-    }
-    for (final row in data['diaryEntries']) {
-      row['imagePaths'] = [];
+    for (final paths in _images(data)) {
+      final found = <String>[];
+      for (final path in paths) {
+        final hash = path.toString().split('/').last;
+        if (photos.containsKey(hash)) {
+          found.add(photos[hash]!);
+        } else {
+          missing?.add(hash);
+        }
+      }
+      paths
+        ..clear()
+        ..addAll(found);
     }
     return data;
   }
@@ -60,6 +69,12 @@ class BackupService {
   }
 
   static Iterable<List> _images(Map data) sync* {
+    for (final m in data['medicine']?['plans'] ?? []) {
+      if (m['photos'] != null) yield m['photos'] as List;
+    }
+    for (final e in data['personal']?['trash'] ?? []) {
+      if (e['label'] == '日记') yield e['data']['imagePaths'] as List;
+    }
     for (final (table, column) in [
       ('checkups', 'reportImagePaths'),
       ('diaryEntries', 'imagePaths')
@@ -68,6 +83,89 @@ class BackupService {
         yield record[column] as List;
       }
     }
+  }
+
+  /// Yield one independently authenticated volume at a time. The manifest
+  /// refers only to indices, so no source device paths need to be trusted.
+  static Stream<(int, int, Uint8List)> volumes(
+      Map<String, dynamic> source, String password,
+      {int target = 32 * 1024 * 1024}) async* {
+    final snapshot = jsonDecode(jsonEncode(source)) as Map<String, dynamic>;
+    final indexes = <String, int>{};
+    final parts = <List<String>>[[]];
+    var used = 0;
+    for (final paths in _images(snapshot)) {
+      for (int i = 0; i < paths.length; i++) {
+        final path = paths[i] as String;
+        if (!indexes.containsKey(path)) {
+          final file = File(path);
+          if (!await file.exists()) {
+            throw const FormatException('部分图片缺失，请先补齐图片');
+          }
+          final size = await file.length();
+          if (size > 25 * 1024 * 1024 + 28) {
+            throw const FormatException('单张图片超过 25 MB');
+          }
+          if (used > 0 && used + size > target) {
+            parts.add([]);
+            used = 0;
+          }
+          indexes[path] = indexes.length;
+          parts.last.add(path);
+          used += size;
+        }
+        paths[i] = indexes[path];
+      }
+    }
+    if (parts.length == 1) {
+      yield (1, 1, await create(source, password));
+      return;
+    }
+    final random = Random.secure();
+    final group = base64Encode(List.generate(24, (_) => random.nextInt(256)));
+    for (final (i, paths) in parts.indexed) {
+      final bytes = await create({
+        'checkups': [],
+        'diaryEntries': [
+          {'imagePaths': paths}
+        ],
+        'volume': i,
+        'total': parts.length,
+        'group': group,
+        if (i == 0) 'manifest': snapshot
+      }, password);
+      yield (i + 1, parts.length, bytes);
+    }
+  }
+
+  static Future<Map<String, dynamic>> restoreVolumes(
+      List<File> files, String password) async {
+    final parts = <int, List>{};
+    String? group;
+    Map<String, dynamic>? data;
+    for (final f in files) {
+      if (await f.length() > limit) throw const FormatException('分卷超过上限');
+      final part = await read(await f.readAsBytes(), password);
+      if (files.length == 1 && !part.containsKey('volume')) return part;
+      group ??= part['group'];
+      if (group == null ||
+          group != part['group'] ||
+          files.length != part['total'] ||
+          parts.containsKey(part['volume'])) {
+        throw const FormatException('请选择同一次备份的全部分卷');
+      }
+      final i = part['volume'] as int;
+      if (i == 0) data = part['manifest'];
+      parts[i] = part['diaryEntries'][0]['imagePaths'];
+    }
+    if (data == null) throw const FormatException('缺少首卷');
+    final paths = [for (int i = 0; i < files.length; i++) ...parts[i]!];
+    for (final row in _images(data)) {
+      for (int i = 0; i < row.length; i++) {
+        row[i] = paths[row[i] as int];
+      }
+    }
+    return data;
   }
 
   static Future<Uint8List> create(
@@ -80,10 +178,11 @@ class BackupService {
       for (var i = 0; i < images.length; i++) {
         final file = File(images[i] as String);
         if (!await file.exists()) throw const FormatException('部分图片缺失，请先补齐图片');
-        if (await file.length() > 25 * 1024 * 1024) {
+        if (await file.length() > 25 * 1024 * 1024 + 28) {
           throw const FormatException('单张图片超过 25 MB');
         }
-        final hash = (await sha256.bind(file.openRead()).first).toString();
+        final hash =
+            sha256.convert(await MediaService.read(file.path)).toString();
         if (!files.containsKey(hash)) size += await file.length();
         if (size > limit) throw const FormatException('备份超过 96 MB 上限');
         files[hash] = file;
@@ -108,7 +207,7 @@ class BackupService {
     await append(
         utf8.encode(jsonEncode({'data': data, 'files': files.keys.toList()})));
     for (final e in files.entries) {
-      final bytes = await e.value.readAsBytes();
+      final bytes = await MediaService.read(e.value.path);
       if (sha256.convert(bytes).toString() != e.key) {
         throw const FormatException('图片已更改，请重试');
       }

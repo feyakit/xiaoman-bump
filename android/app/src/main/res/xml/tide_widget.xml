@@ -1,0 +1,1 @@
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android" android:minWidth="200dp" android:minHeight="78dp" android:updatePeriodMillis="3600000" android:initialLayout="@layout/tide_widget" android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen|keyguard"/>

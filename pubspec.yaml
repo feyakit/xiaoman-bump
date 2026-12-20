@@ -1,7 +1,7 @@
 name: xiaoman_bump
 description: 小满孕记 — 极简、温暖陪伴的个人与家庭孕期跟踪 App (Android & iOS)
 publish_to: 'none'
-version: 4.0.1+40001
+version: 5.0.0+50000
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -24,12 +24,17 @@ dependencies:
   fl_chart: ^0.70.2
   dio: ^5.7.0
   image_picker: ^1.1.2
-  image: ^4.5.4
+  image: 4.5.4
   crypto: ^3.0.6
   path_provider: ^2.1.5
   flutter_secure_storage: ^9.2.4
   intl: any
   uuid: ^4.5.1
+  local_auth: ^2.3.0
+  pdf: ^3.11.3
+  share_plus: ^11.1.0
+  add_2_calendar: ^3.0.1
+  speech_to_text: ^7.0.0
 
 dev_dependencies:
   flutter_test:
@@ -44,9 +49,10 @@ flutter_launcher_icons:
   ios: true
   min_sdk_android: 21
   remove_alpha_ios: true
-  image_path: "assets/icon/app_icon.png"
-  adaptive_icon_background: "#FAF6F0"
-  adaptive_icon_foreground: "assets/icon/app_icon.png"
+  image_path: "assets/icon/tide.png"
+  adaptive_icon_background: "#D5EFE9"
+  adaptive_icon_foreground: "assets/icon/tide.png"
+  adaptive_icon_foreground_inset: 0
 
 flutter:
   uses-material-design: true

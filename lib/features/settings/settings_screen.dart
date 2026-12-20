@@ -1,3 +1,5 @@
+import '../companion/hub.dart';
+import 'privacy.dart';
 import 'backup_panel.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -160,7 +162,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            ListTile(
+                                leading: const Icon(Icons.menu_book_outlined),
+                                title: const Text('陪伴手册'),
+                                subtitle: const Text('回顾、家庭、育儿与就诊'),
+                                onTap: () => Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                        builder: (_) => const Hub()))),
                             const BackupPanel(),
+                            const SizedBox(height: 16),
+                            const PrivacyPanel(),
                             const SizedBox(height: 18),
                             const SectionHeader(title: '身份与外观'),
                             const SizedBox(height: 8),
@@ -296,7 +307,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   const Text(
-                                    '第一台设备先上传，再将同步码私下分享给伴侣。第二台设备填入相同配置后拉取。最多绑定两台设备。用药数据仅保存在本机及加密备份。',
+                                    '双方请先升级到 5.0。新上传的共享记录及图片使用家庭码派生密钥加密，旧版无法读取。已上传的旧图片不会自动删除。第一台设备先上传，再将同步码私下分享给伴侣。第二台设备填入相同配置后拉取。最多绑定两台设备。用药数据仅保存在本机及加密备份。',
                                     style: TextStyle(fontSize: 13, height: 1.6),
                                   ),
                                   const SizedBox(height: 12),

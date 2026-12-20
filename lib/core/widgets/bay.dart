@@ -25,32 +25,43 @@ class Bay extends StatelessWidget {
                     duration: motion(context, 1350),
                     tween: Tween(begin: 0, end: 1),
                     builder: (_, t, child) => CustomPaint(
-                        painter: _BayPainter(context.isDarkMode, week, t)))),
+                        painter: BayPainter(context.isDarkMode, week, t)))),
             child,
           ])));
 }
 
-class _BayPainter extends CustomPainter {
+class BayPainter extends CustomPainter {
   final bool night;
   final int week;
   final double phase;
-  _BayPainter(this.night, this.week, this.phase);
+  final int hour;
+  BayPainter(this.night, this.week, this.phase, {int? hour})
+      : hour = hour ?? DateTime.now().hour;
 
   @override
   void paint(Canvas c, Size size) {
     final w = size.width, h = size.height;
     final rise = math.sin(phase * math.pi);
+
     final sky = night
         ? [
             const Color(0xff102340),
             const Color(0xff305575),
             const Color(0xff986787)
           ]
-        : [
-            const Color(0xffbfe8e8),
-            const Color(0xffffefd1),
-            const Color(0xffffc39e)
-          ];
+        : hour < 9
+            ? const [Color(0xffc9edea), Color(0xfffbecd2), Color(0xffffbf99)]
+            : hour >= 17
+                ? const [
+                    Color(0xffc4d6f0),
+                    Color(0xffffd8be),
+                    Color(0xffffac78)
+                  ]
+                : [
+                    const Color(0xffbfe8e8),
+                    const Color(0xffffefd1),
+                    const Color(0xffffc39e)
+                  ];
     c.drawRect(
         Offset.zero & size,
         Paint()
@@ -250,8 +261,11 @@ class _BayPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_BayPainter old) =>
-      night != old.night || week != old.week || phase != old.phase;
+  bool shouldRepaint(BayPainter old) =>
+      hour != old.hour ||
+      night != old.night ||
+      week != old.week ||
+      phase != old.phase;
 }
 
 class PageHeading extends StatelessWidget {

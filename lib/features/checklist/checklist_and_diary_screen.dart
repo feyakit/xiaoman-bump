@@ -494,7 +494,7 @@ class _ChecklistAndDiaryScreenState
                                             borderRadius:
                                                 BorderRadius.circular(12),
                                             child: exists
-                                                ? Image.file(File(p),
+                                                ? MediaService.thumbnail(p,
                                                     width: 92,
                                                     height: 92,
                                                     fit: BoxFit.cover)

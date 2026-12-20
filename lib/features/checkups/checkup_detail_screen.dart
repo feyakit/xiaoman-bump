@@ -1,3 +1,8 @@
+import '../companion/extract.dart';
+import 'report_view.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
+import '../companion/visit.dart';
 import 'dart:io';
 import 'dart:math' as math;
 import 'package:flutter/cupertino.dart';
@@ -106,6 +111,53 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
     await ref.read(bumpAppProvider.notifier).updateCheckup(updated);
   }
 
+  Future<void> _importDocument(CheckupItem item) async {
+    try {
+      final chosen = await FilePicker.platform
+          .pickFiles(type: FileType.custom, allowedExtensions: ['pdf']);
+      final path = chosen?.files.single.path;
+      if (path == null || !mounted) return;
+      const channel = MethodChannel('com.xiaomanbump.xiaoman_bump/updater');
+      final pages = await channel
+          .invokeMethod<int>('pdfPage', {'path': path, 'index': -1});
+      if (pages == null || pages == 0 || pages > 24) {
+        throw const FormatException();
+      }
+      if (!mounted) return;
+      final ok = await showDialog<bool>(
+          context: context,
+          builder: (c) => AlertDialog(
+                  title: Text('将 $pages 页转为报告图片？'),
+                  content: const Text('图片参与家庭同步，原 PDF 请另行保留。'),
+                  actions: [
+                    TextButton(
+                        onPressed: () => Navigator.pop(c),
+                        child: const Text('取消')),
+                    FilledButton(
+                        onPressed: () => Navigator.pop(c, true),
+                        child: const Text('导入'))
+                  ]));
+      if (ok != true) return;
+      final paths = <String>[];
+      for (int i = 0; i < pages; i++) {
+        final bytes = await channel
+            .invokeMethod<Uint8List>('pdfPage', {'path': path, 'index': i});
+        if (!mounted) return;
+        paths.add(await MediaService.importImage(bytes!));
+      }
+      if (!mounted) return;
+      final latest =
+          ref.read(bumpAppProvider).checkups.firstWhere((v) => v.id == item.id);
+      await ref.read(bumpAppProvider.notifier).updateCheckup(latest
+          .copyWith(reportImagePaths: [...latest.reportImagePaths, ...paths]));
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('请使用未加密且不超过 24 页的 PDF')));
+      }
+    }
+  }
+
   Future<void> _runAiAnalysis(CheckupItem item) async {
     if (item.reportImagePaths.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -182,7 +234,12 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
 
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppBar(title: Text('孕 ${item.weekNumber} 周产检档案')),
+      appBar: AppBar(title: Text('孕 ${item.weekNumber} 周产检档案'), actions: [
+        IconButton(
+            tooltip: '安排预约',
+            icon: const Icon(Icons.event_available),
+            onPressed: () => appointment(context, ref, item))
+      ]),
       body: AmbientMeshBackground(
         child: SafeArea(
           child: SingleChildScrollView(
@@ -219,6 +276,11 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
                             fontSize: 11.5, color: AppColors.textSecondary),
                       ),
                       const SizedBox(height: 10),
+                      OutlinedButton.icon(
+                          onPressed: () => appointment(context, ref, item),
+                          icon: const Icon(Icons.calendar_month),
+                          label: Text(
+                              '预约与费用 · ${item.scheduledDate == null ? "未安排" : item.scheduledDate.toString().substring(0, 16)}')),
                       Text(item.description,
                           style: const TextStyle(fontSize: 13, height: 1.5)),
                       if (prep != null) ...[
@@ -393,6 +455,10 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
                 ),
                 const SizedBox(height: 16),
                 const SectionHeader(title: '报告存档与 AI 解读'),
+                if (item.aiAnalysis?.isNotEmpty == true)
+                  TextButton(
+                      onPressed: () => extract(context, ref, item.aiAnalysis!),
+                      child: const Text('提取体征并核对原报告')),
                 const SizedBox(height: 8),
                 GlassCard(
                   child: Column(
@@ -421,6 +487,10 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
                           ),
                         ],
                       ),
+                      TextButton.icon(
+                          onPressed: () => _importDocument(item),
+                          icon: const Icon(Icons.picture_as_pdf),
+                          label: const Text('导入 PDF 报告')),
                       if (item.reportImagePaths.isNotEmpty) ...[
                         const SizedBox(height: 12),
                         SizedBox(
@@ -433,22 +503,41 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
                             itemBuilder: (_, idx) {
                               final path = item.reportImagePaths[idx];
                               final exists = File(path).existsSync();
-                              return ClipRRect(
-                                borderRadius: BorderRadius.circular(14),
-                                child: exists
-                                    ? Image.file(File(path),
-                                        width: 100,
-                                        height: 100,
-                                        fit: BoxFit.cover)
-                                    : Container(
-                                        width: 100,
-                                        height: 100,
-                                        color: AppColors.surfaceTint,
-                                        alignment: Alignment.center,
-                                        child: const Text('已归档',
-                                            style: TextStyle(fontSize: 11)),
-                                      ),
-                              );
+                              return GestureDetector(
+                                  onTap: () async {
+                                    final result = await Navigator.push<String>(
+                                        context,
+                                        MaterialPageRoute(
+                                            builder: (_) => ReportView(path)));
+                                    if (!mounted || result == null) return;
+                                    final latest = ref
+                                        .read(bumpAppProvider)
+                                        .checkups
+                                        .firstWhere((v) => v.id == item.id);
+                                    await ref
+                                        .read(bumpAppProvider.notifier)
+                                        .updateCheckup(latest.copyWith(
+                                            reportImagePaths: [
+                                              ...latest.reportImagePaths,
+                                              result
+                                            ]));
+                                  },
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(14),
+                                    child: exists
+                                        ? MediaService.thumbnail(path,
+                                            width: 100,
+                                            height: 100,
+                                            fit: BoxFit.cover)
+                                        : Container(
+                                            width: 100,
+                                            height: 100,
+                                            color: AppColors.surfaceTint,
+                                            alignment: Alignment.center,
+                                            child: const Text('已归档',
+                                                style: TextStyle(fontSize: 11)),
+                                          ),
+                                  ));
                             },
                           ),
                         ),

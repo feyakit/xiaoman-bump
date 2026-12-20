@@ -1,3 +1,8 @@
+import 'package:image_picker/image_picker.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/services/app_state.dart';
+import '../../core/services/ai_service.dart';
+import '../../core/services/media_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -16,6 +21,70 @@ class MedicineEditor extends StatefulWidget {
 class _Editor extends State<MedicineEditor> {
   final form = GlobalKey<FormState>();
   late final original = widget.initial;
+  late final leaflet = TextEditingController(text: original?.leaflet);
+  late final photos = List<String>.from(original?.photos ?? []);
+  Future<void> picture(ImageSource source) async {
+    try {
+      final selected = await ImagePicker()
+          .pickImage(source: source, maxWidth: 1800, imageQuality: 90);
+      if (selected == null || !mounted) return;
+      final path = await MediaService.persist(selected.path);
+      if (mounted) setState(() => photos.add(path));
+    } catch (_) {
+      if (mounted) warn('图片保存失败');
+    }
+  }
+
+  Future<void> recognize() async {
+    final cfg = ProviderScope.containerOf(context, listen: false)
+        .read(bumpAppProvider)
+        .config;
+    final ok = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+                title: const Text('识别最后一张药盒图片？'),
+                content: Text(
+                    '图片会发给 ${Uri.tryParse(cfg.aiBaseUrl)?.host}。请先遮挡身份信息，识别结果仅供核对。'),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(c),
+                      child: const Text('取消')),
+                  FilledButton(
+                      onPressed: () => Navigator.pop(c, true),
+                      child: const Text('同意发送'))
+                ]));
+    if (ok != true || !mounted || photos.isEmpty) return;
+    final answer = await AiService().analyzeCheckupReport(
+        config: cfg,
+        checkupTitle: '药盒',
+        imagePath: photos.last,
+        labelOnly: true);
+    if (!mounted) return;
+    final accept = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+                title: const Text('核对识别结果'),
+                content: SingleChildScrollView(child: SelectableText(answer)),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(c),
+                      child: const Text('关闭')),
+                  TextButton(
+                      onPressed: () => Navigator.pop(c, true),
+                      child: const Text('附到说明'))
+                ]));
+    if (accept == true && mounted) {
+      leaflet.text = '${leaflet.text}\n$answer'.trim();
+    }
+  }
+
+  late String unit = original?.unit ?? '次';
+  late final amount =
+      TextEditingController(text: (original?.perDose ?? 1).toString());
+  late final active =
+      TextEditingController(text: (original?.cycleOn ?? 1).toString());
+  late final rest =
+      TextEditingController(text: (original?.cycleOff ?? 0).toString());
   late final name = TextEditingController(text: original?.name);
   late final dose = TextEditingController(text: original?.dose);
   late final note = TextEditingController(text: original?.note);
@@ -36,9 +105,20 @@ class _Editor extends State<MedicineEditor> {
 
   @override
   void dispose() {
-    for (final c in [name, dose, note, stock, low, every]) {
+    for (final c in [
+      name,
+      dose,
+      note,
+      stock,
+      low,
+      every,
+      amount,
+      active,
+      rest
+    ]) {
       c.dispose();
     }
+    leaflet.dispose();
     super.dispose();
   }
 
@@ -129,9 +209,22 @@ class _Editor extends State<MedicineEditor> {
       warn('结束日期不能早于开始日期');
       return;
     }
+    final per = int.tryParse(amount.text) ?? 0,
+        on = int.tryParse(active.text) ?? 0,
+        off = int.tryParse(rest.text) ?? -1;
+    if (per < 1 || on < 1 || off < 0 || on + off > 365) {
+      warn('每次扣减和连续天数须大于零，周期最多 365 天');
+      return;
+    }
     Navigator.pop(
         context,
         Medicine(
+            unit: unit,
+            photos: photos,
+            leaflet: leaflet.text.trim(),
+            perDose: per,
+            cycleOn: mode == 0 ? on : 1,
+            cycleOff: mode == 0 ? off : 0,
             id: original?.id ?? const Uuid().v4(),
             name: name.text.trim(),
             dose: dose.text.trim(),
@@ -173,6 +266,49 @@ class _Editor extends State<MedicineEditor> {
                             field(dose, '每次用量（含单位）', required: true),
                             const SizedBox(height: 12),
                             field(note, '备注（选填）'),
+                            ExpansionTile(
+                                tilePadding: EdgeInsets.zero,
+                                title: const Text('药盒与说明书'),
+                                children: [
+                                  Wrap(children: [
+                                    for (final (i, path) in photos.indexed)
+                                      Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            MediaService.thumbnail(path,
+                                                width: 95,
+                                                height: 95,
+                                                fit: BoxFit.contain),
+                                            IconButton(
+                                                onPressed: () => setState(
+                                                    () => photos.removeAt(i)),
+                                                icon: const Icon(Icons
+                                                    .remove_circle_outline))
+                                          ])
+                                  ]),
+                                  Wrap(children: [
+                                    if (photos.length < 6) ...[
+                                      TextButton(
+                                          onPressed: () =>
+                                              picture(ImageSource.camera),
+                                          child: const Text('拍照')),
+                                      TextButton(
+                                          onPressed: () =>
+                                              picture(ImageSource.gallery),
+                                          child: const Text('相册'))
+                                    ],
+                                    if (photos.isNotEmpty)
+                                      TextButton(
+                                          onPressed: recognize,
+                                          child: const Text('识别药盒'))
+                                  ]),
+                                  TextFormField(
+                                      controller: leaflet,
+                                      decoration: const InputDecoration(
+                                          labelText: '说明（可编辑）'),
+                                      minLines: 2,
+                                      maxLines: 6)
+                                ]),
                             const SizedBox(height: 20),
                             const SectionHeader(title: '提醒时间'),
                             const SizedBox(height: 10),
@@ -229,6 +365,16 @@ class _Editor extends State<MedicineEditor> {
                                   date('开始日期', start, (d) => start = d!,
                                       optional: false),
                                   date('结束日期', end, (d) => end = d),
+                                  if (mode == 0)
+                                    Row(children: [
+                                      Expanded(
+                                          child: field(active, '连续天数',
+                                              number: true)),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                          child: field(rest, '暂停天数（0 不停）',
+                                              number: true))
+                                    ]),
                                   SwitchListTile.adaptive(
                                       contentPadding: EdgeInsets.zero,
                                       value: repeat,
@@ -247,13 +393,37 @@ class _Editor extends State<MedicineEditor> {
                                 child: Column(children: [
                               Row(children: [
                                 Expanded(
-                                    child: field(stock, '剩余次数', number: true)),
+                                    child: field(stock, '剩余库存', number: true)),
                                 const SizedBox(width: 10),
                                 Expanded(
                                     child: field(low, '低库存阈值', number: true))
                               ]),
                               const SizedBox(height: 10),
-                              const Text('库存按可用次数管理。每次标记已服扣 1 次，撤销时返还。留空则不跟踪。',
+                              Row(children: [
+                                Expanded(
+                                    child: DropdownButton<String>(
+                                        value: unit,
+                                        items: [
+                                          for (final u in [
+                                            '次',
+                                            '片',
+                                            '粒',
+                                            '袋',
+                                            '毫升',
+                                            '支'
+                                          ])
+                                            DropdownMenuItem(
+                                                value: u, child: Text(u))
+                                        ],
+                                        onChanged: original == null
+                                            ? (v) => setState(() => unit = v!)
+                                            : null)),
+                                Expanded(
+                                    child:
+                                        field(amount, '每次扣减（整数）', number: true))
+                              ]),
+                              const Text(
+                                  '留空库存则不跟踪。扣减量仅用于库存统计，撤销时返还实际扣减数量。单位保存后固定。',
                                   style: TextStyle(fontSize: 12, height: 1.5)),
                               date('有效期至', expiry, (d) => expiry = d),
                             ])),

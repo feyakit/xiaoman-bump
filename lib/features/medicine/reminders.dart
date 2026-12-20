@@ -19,21 +19,115 @@ class Reminders {
   static Future<void>? _start;
   static Future<void> _queue = Future.value();
 
+  static Future<void> test() async {
+    if (!supported) return;
+    try {
+      await (_start ??= initialize());
+      await android?.requestNotificationsPermission();
+      await ios?.requestPermissions(alert: true, sound: true);
+      await plugin.show(
+          101,
+          '小满孕记',
+          '测试通知已送达',
+          const NotificationDetails(
+              android: AndroidNotificationDetails('dose_v1', '用药提醒',
+                  importance: Importance.high,
+                  priority: Priority.high,
+                  icon: 'ic_dose'),
+              iOS: DarwinNotificationDetails(
+                  presentAlert: true, presentSound: true)));
+    } catch (_) {
+      status.value = '测试失败，请检查通知权限';
+    }
+  }
+
+  static NotificationResponse? action;
+  static void receive(NotificationResponse response) {
+    action = response;
+    open.value++;
+  }
+
   static Future<void> initialize() async {
     if (!supported) return;
     await plugin.initialize(
-        const InitializationSettings(
-            android: AndroidInitializationSettings('ic_dose'),
+        InitializationSettings(
+            android: const AndroidInitializationSettings('ic_dose'),
             iOS: DarwinInitializationSettings(
+                notificationCategories: [
+                  DarwinNotificationCategory('dose', actions: [
+                    for (final e in const {
+                      'taken': '登记已服',
+                      'delay': '延后 10 分钟',
+                      'skip': '跳过'
+                    }.entries)
+                      DarwinNotificationAction.plain(e.key, e.value,
+                          options: {DarwinNotificationActionOption.foreground})
+                  ])
+                ],
                 requestAlertPermission: false,
                 requestBadgePermission: false,
                 requestSoundPermission: false)),
-        onDidReceiveNotificationResponse: (_) => open.value++);
-    if ((await plugin.getNotificationAppLaunchDetails())
-            ?.didNotificationLaunchApp ==
-        true) {
-      open.value++;
+        onDidReceiveNotificationResponse: receive);
+    final launch = await plugin.getNotificationAppLaunchDetails();
+    if (launch?.didNotificationLaunchApp == true &&
+        launch?.notificationResponse != null) {
+      receive(launch!.notificationResponse!);
     }
+  }
+
+  static final visitStatus = ValueNotifier<String>('');
+  static Future<void> visits(Iterable<DateTime> dates, {bool request = false}) {
+    if (!supported) return Future.value();
+    final times = dates
+        .expand((d) => [
+              d.subtract(const Duration(days: 1)),
+              d.subtract(const Duration(hours: 1))
+            ])
+        .where((d) => d.isAfter(DateTime.now()))
+        .toSet()
+        .toList()
+      ..sort();
+    _queue = _queue.then((_) async {
+      await (_start ??= initialize());
+      if (request) {
+        await android?.requestNotificationsPermission();
+        await ios?.requestPermissions(alert: true, sound: true);
+      }
+      final enabled = await android?.areNotificationsEnabled() ??
+          (await ios?.checkPermissions())?.isEnabled ??
+          false;
+      final exact = await android?.canScheduleExactNotifications() ?? true;
+      for (int i = 0; i < 4; i++) {
+        final id = 210 + i;
+        await plugin.cancel(id);
+        if (!enabled ||
+            i >= times.length ||
+            !times[i].isAfter(DateTime.now())) {
+          continue;
+        }
+        await plugin.zonedSchedule(
+            id,
+            '小满孕记',
+            '有即将到来的预约，请查看日程',
+            tz.TZDateTime.from(times[i], tz.UTC),
+            const NotificationDetails(
+                android: AndroidNotificationDetails('visit_v1', '预约提醒',
+                    icon: 'ic_dose', importance: Importance.high),
+                iOS: DarwinNotificationDetails()),
+            androidScheduleMode: exact
+                ? AndroidScheduleMode.exactAllowWhileIdle
+                : AndroidScheduleMode.inexactAllowWhileIdle,
+            payload: 'visit');
+      }
+      visitStatus.value = times.isEmpty
+          ? '没有待发的预约提醒'
+          : !enabled
+              ? '预约已保存，未获通知权限'
+              : '预约已排程 ${times.take(4).length} 条${exact ? "" : "，系统可能延迟"}';
+    }).catchError((Object e) {
+      visitStatus.value = '预约提醒未生效，请检查权限';
+    });
+    return _queue;
   }
 
   static Future<void> sync(PillBox box,
@@ -63,7 +157,7 @@ class Reminders {
         if (request ||
             !enabled ||
             d == null ||
-            n.payload != 'dose:$accurate:${d.millisecondsSinceEpoch}') {
+            n.payload != 'dose:v5:$accurate:${d.millisecondsSinceEpoch}') {
           await plugin.cancel(n.id);
         } else {
           existing.add(n.id);
@@ -87,14 +181,24 @@ class Reminders {
                 android: AndroidNotificationDetails('dose_v1', '用药提醒',
                     importance: Importance.high,
                     priority: Priority.high,
+                    actions: [
+                      AndroidNotificationAction('taken', '登记已服',
+                          showsUserInterface: true),
+                      AndroidNotificationAction('delay', '延后 10 分钟',
+                          showsUserInterface: true),
+                      AndroidNotificationAction('skip', '跳过',
+                          showsUserInterface: true)
+                    ],
                     visibility: NotificationVisibility.private,
                     icon: 'ic_dose'),
                 iOS: DarwinNotificationDetails(
-                    presentAlert: true, presentSound: true)),
+                    categoryIdentifier: 'dose',
+                    presentAlert: true,
+                    presentSound: true)),
             androidScheduleMode: accurate
                 ? AndroidScheduleMode.exactAllowWhileIdle
                 : AndroidScheduleMode.inexactAllowWhileIdle,
-            payload: 'dose:$accurate:${entry.value.millisecondsSinceEpoch}');
+            payload: 'dose:v5:$accurate:${entry.value.millisecondsSinceEpoch}');
       }
       if (dates.isEmpty) {
         status.value = '通知已开启，暂无待发提醒';

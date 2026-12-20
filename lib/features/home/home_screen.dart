@@ -1,3 +1,4 @@
+import '../companion/dashboard.dart';
 import '../medicine/medicine_screen.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -75,6 +76,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       setState(() => preview = target == actual ? null : target);
     }
 
+    final cards = HomeCards(s.personal);
     final narrow = MediaQuery.sizeOf(context).width < 360;
     final ink = context.inkPrimary;
     return SafeArea(
@@ -88,11 +90,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       PageHeading(
                           '${now.hour < 11 ? '早安' : now.hour < 18 ? '午安' : '晚上好'}，${cfg.nickname}',
                           '${DateFormat('M月d日').format(now)}  星期${'一二三四五六日'[now.weekday - 1]}',
-                          action: TextButton.icon(
-                              onPressed: () => context.push('/settings'),
-                              icon:
-                                  const Icon(CupertinoIcons.gear_alt, size: 19),
-                              label: const Text('设置'))),
+                          action:
+                              Row(mainAxisSize: MainAxisSize.min, children: [
+                            IconButton(
+                                tooltip: '首页布局',
+                                onPressed: () =>
+                                    cards.customize(context, actions),
+                                icon: const Icon(Icons.tune_rounded)),
+                            if (narrow)
+                              TextButton(
+                                  onPressed: () => context.push('/settings'),
+                                  child: const Text('设置'))
+                            else
+                              TextButton.icon(
+                                  onPressed: () => context.push('/settings'),
+                                  icon: const Icon(CupertinoIcons.gear_alt,
+                                      size: 19),
+                                  label: const Text('设置'))
+                          ])),
                       GestureDetector(
                           behavior: HitTestBehavior.opaque,
                           onHorizontalDragStart: (_) => drag = 0,
@@ -109,6 +124,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   borderRadius: BorderRadius.circular(28)),
                               child: Column(children: [
                                 Bay(
+                                    key: ValueKey(done == total),
                                     week: week,
                                     height: narrow ? 180 : 207,
                                     child: Padding(
@@ -271,7 +287,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                               child: const Text('回到本周'))),
                                 ]),
                               ]))),
-                      const SizedBox(height: 20),
+                      SizedBox(height: narrow ? 10 : 20),
                       FadeSlideIn(
                           delayMs: 60,
                           child: Row(children: [
@@ -303,181 +319,215 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                                 color: ink)),
                                       ])))
                           ])),
-                      const SizedBox(height: 22),
-                      const MedicineLink(),
-                      if (next != null) ...[
-                        FadeSlideIn(
-                            delayMs: 105,
-                            child: GlassCard(
-                                onTap: () =>
-                                    context.push('/checkups/${next.id}'),
-                                padding: const EdgeInsets.all(15),
-                                child: Row(children: [
-                                  Container(
-                                      width: 54,
-                                      height: 60,
-                                      alignment: Alignment.center,
-                                      decoration: BoxDecoration(
-                                          color: context.inkPeachTint,
-                                          borderRadius:
-                                              BorderRadius.circular(15)),
-                                      child: Column(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.center,
-                                          children: [
+                      SizedBox(height: narrow ? 10 : 22),
+                      ...cards.build({
+                        '安排': [const Dashboard()],
+                        '用药': [
+                          const MedicineLink(),
+                        ],
+                        '产检': [
+                          if (next != null) ...[
+                            FadeSlideIn(
+                                delayMs: 105,
+                                child: GlassCard(
+                                    onTap: () =>
+                                        context.push('/checkups/${next.id}'),
+                                    padding: const EdgeInsets.all(15),
+                                    child: Row(children: [
+                                      Container(
+                                          width: 54,
+                                          height: 60,
+                                          alignment: Alignment.center,
+                                          decoration: BoxDecoration(
+                                              color: context.inkPeachTint,
+                                              borderRadius:
+                                                  BorderRadius.circular(15)),
+                                          child: Column(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.center,
+                                              children: [
+                                                Text(
+                                                    next.scheduledDate == null
+                                                        ? '孕周'
+                                                        : '${next.scheduledDate!.month} 月',
+                                                    style: TextStyle(
+                                                        color:
+                                                            context.inkPrimary,
+                                                        fontSize: 12)),
+                                                Text(
+                                                    '${next.scheduledDate?.day ?? next.weekNumber}',
+                                                    style: TextStyle(
+                                                        fontWeight:
+                                                            FontWeight.w800,
+                                                        fontSize: 22,
+                                                        color: context
+                                                                .isDarkMode
+                                                            ? AppColors.tickRead
+                                                            : AppColors.ember)),
+                                              ])),
+                                      const SizedBox(width: 14),
+                                      Expanded(
+                                          child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
                                             Text(
-                                                next.scheduledDate == null
-                                                    ? '孕周'
-                                                    : '${next.scheduledDate!.month} 月',
+                                                '下次产检   ·   孕 ${next.weekNumber} 周',
                                                 style: TextStyle(
-                                                    color: context.inkPrimary,
-                                                    fontSize: 12)),
-                                            Text(
-                                                '${next.scheduledDate?.day ?? next.weekNumber}',
+                                                    fontSize: 12,
+                                                    color:
+                                                        context.inkSecondary)),
+                                            const SizedBox(height: 4),
+                                            Text(next.title,
+                                                maxLines: 2,
+                                                overflow: TextOverflow.ellipsis,
                                                 style: TextStyle(
-                                                    fontWeight: FontWeight.w800,
-                                                    fontSize: 22,
-                                                    color: context.isDarkMode
-                                                        ? AppColors.tickRead
-                                                        : AppColors.ember)),
-                                          ])),
-                                  const SizedBox(width: 14),
-                                  Expanded(
-                                      child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                        Text(
-                                            '下次产检   ·   孕 ${next.weekNumber} 周',
-                                            style: TextStyle(
-                                                fontSize: 12,
-                                                color: context.inkSecondary)),
-                                        const SizedBox(height: 4),
-                                        Text(next.title,
-                                            maxLines: 2,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                                fontSize: 16,
-                                                fontWeight: FontWeight.w700,
-                                                color: ink))
-                                      ])),
-                                  Icon(CupertinoIcons.chevron_right,
-                                      size: 17, color: context.inkSecondary)
-                                ]))),
-                        const SizedBox(height: 14)
-                      ],
-                      FadeSlideIn(
-                          delayMs: 145,
-                          child: GlassCard(
-                              child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                Row(children: [
-                                  for (final (v, label) in [
-                                    (false, '宝宝发育'),
-                                    (true, '爸爸贴士')
-                                  ])
-                                    SpringTap(
-                                        onTap: () => setState(() => dad = v),
-                                        child: Padding(
-                                            padding: const EdgeInsets.only(
-                                                right: 16, top: 4, bottom: 9),
-                                            child: Text(label,
-                                                style: TextStyle(
+                                                    fontSize: 16,
                                                     fontWeight: FontWeight.w700,
-                                                    color: forDad == v
-                                                        ? context.inkPillBg
-                                                        : context.inkMuted,
-                                                    fontSize: 15)))),
-                                  const Spacer(),
-                                  Text('$week 周',
-                                      style: TextStyle(
-                                          color: context.inkSecondary,
-                                          fontSize: 12))
-                                ]),
-                                AnimatedSize(
-                                    duration: motion(context, 220),
-                                    alignment: Alignment.topCenter,
-                                    child: AnimatedSwitcher(
+                                                    color: ink))
+                                          ])),
+                                      Icon(CupertinoIcons.chevron_right,
+                                          size: 17, color: context.inkSecondary)
+                                    ]))),
+                            const SizedBox(height: 14)
+                          ],
+                        ],
+                        '发育': [
+                          FadeSlideIn(
+                              delayMs: 145,
+                              child: GlassCard(
+                                  child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                    Row(children: [
+                                      for (final (v, label) in [
+                                        (false, '宝宝发育'),
+                                        (true, '爸爸贴士')
+                                      ])
+                                        SpringTap(
+                                            onTap: () =>
+                                                setState(() => dad = v),
+                                            child: Padding(
+                                                padding: const EdgeInsets.only(
+                                                    right: 16,
+                                                    top: 4,
+                                                    bottom: 9),
+                                                child: Text(label,
+                                                    style: TextStyle(
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        color: forDad == v
+                                                            ? context.inkPillBg
+                                                            : context.inkMuted,
+                                                        fontSize: 15)))),
+                                      const Spacer(),
+                                      Text('$week 周',
+                                          style: TextStyle(
+                                              color: context.inkSecondary,
+                                              fontSize: 12))
+                                    ]),
+                                    AnimatedSize(
                                         duration: motion(context, 220),
-                                        child: Column(
-                                            key: ValueKey((week, forDad)),
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              if (!forDad &&
-                                                  week >= 4 &&
-                                                  week <= 40)
-                                                Padding(
-                                                    padding:
-                                                        const EdgeInsets.only(
-                                                            bottom: 6),
-                                                    child: Text(
-                                                        '像${mark.sizeName}一样大  ·  ${mark.lengthText}  ·  ${mark.weightText}',
-                                                        style: TextStyle(
-                                                            fontSize: 13,
-                                                            color: context
-                                                                .inkSecondary))),
-                                              Text(
-                                                  week < 4 || week > 40
-                                                      ? '发育资料覆盖孕 4 至 40 周。产检安排请与医生确认。'
-                                                      : forDad
-                                                          ? mark.dadTip
-                                                          : mark.babyNote,
-                                                  style: TextStyle(
-                                                      height: 1.65,
-                                                      color: context.inkBody,
-                                                      fontSize: 14)),
-                                            ])))
-                              ]))),
-                      const SizedBox(height: 21),
-                      Row(children: [
-                        const Expanded(child: SectionHeader(title: '今日清单')),
-                        Text('胎动 $kicks 次    $done/$total 项',
-                            style: TextStyle(color: context.inkSecondary))
-                      ]),
-                      const SizedBox(height: 10),
-                      GlassCard(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 13, vertical: 5),
-                          child: Column(children: [
-                            for (final e in s.todayHabits.entries)
-                              CheckboxListTile(
-                                  contentPadding: EdgeInsets.zero,
-                                  controlAffinity:
-                                      ListTileControlAffinity.leading,
-                                  checkboxShape: const CircleBorder(),
-                                  value: e.value,
-                                  onChanged: (_) => actions.toggleHabit(e.key),
-                                  title: Text(e.key,
-                                      style: TextStyle(
-                                          fontSize: 14,
-                                          decoration: e.value
-                                              ? TextDecoration.lineThrough
-                                              : null)))
-                          ])),
-                      const SizedBox(height: 20),
-                      const SectionHeader(title: '今天感觉如何？'),
-                      const SizedBox(height: 8),
-                      Wrap(spacing: 8, children: [
-                        for (final mood in [
-                          '状态不错',
-                          '有点犯困',
-                          '胎动活跃',
-                          '腰酸背痛',
-                          '胃口很好'
-                        ])
-                          FilterChip(
-                              label: Text(mood),
-                              selected: s.todayMoods.contains(mood),
-                              onSelected: (_) => actions.toggleMood(mood))
-                      ]),
-                      const SizedBox(height: 14),
-                      FilledButton.icon(
-                          icon: const Icon(CupertinoIcons.pencil),
-                          label: const Text('写孕期日记'),
-                          onPressed: () =>
-                              context.push('/checklist-detail?tab=1'))
+                                        alignment: Alignment.topCenter,
+                                        child: AnimatedSwitcher(
+                                            duration: motion(context, 220),
+                                            child: Column(
+                                                key: ValueKey((week, forDad)),
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  if (!forDad &&
+                                                      week >= 4 &&
+                                                      week <= 40)
+                                                    Padding(
+                                                        padding:
+                                                            const EdgeInsets
+                                                                .only(
+                                                                bottom: 6),
+                                                        child: Text(
+                                                            '像${mark.sizeName}一样大  ·  ${mark.lengthText}  ·  ${mark.weightText}',
+                                                            style: TextStyle(
+                                                                fontSize: 13,
+                                                                color: context
+                                                                    .inkSecondary))),
+                                                  Text(
+                                                      week < 4 || week > 40
+                                                          ? '发育资料覆盖孕 4 至 40 周。产检安排请与医生确认。'
+                                                          : forDad
+                                                              ? mark.dadTip
+                                                              : mark.babyNote,
+                                                      style: TextStyle(
+                                                          height: 1.65,
+                                                          color:
+                                                              context.inkBody,
+                                                          fontSize: 14)),
+                                                ])))
+                                  ]))),
+                        ],
+                        '清单': [
+                          if (done > 0 || cards.hidden.contains('安排')) ...[
+                            const SizedBox(height: 21),
+                            Row(children: [
+                              Expanded(
+                                  child: SectionHeader(
+                                      title: cards.hidden.contains('安排')
+                                          ? '今日清单'
+                                          : '已完成')),
+                              Text('胎动 $kicks 次    $done/$total 项',
+                                  style: TextStyle(color: context.inkSecondary))
+                            ]),
+                            const SizedBox(height: 10),
+                            GlassCard(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 13, vertical: 5),
+                                child: Column(children: [
+                                  for (final e in s.todayHabits.entries.where(
+                                      (e) =>
+                                          e.value ||
+                                          cards.hidden.contains('安排')))
+                                    CheckboxListTile(
+                                        contentPadding: EdgeInsets.zero,
+                                        controlAffinity:
+                                            ListTileControlAffinity.leading,
+                                        checkboxShape: const CircleBorder(),
+                                        value: e.value,
+                                        onChanged: (_) =>
+                                            actions.toggleHabit(e.key),
+                                        title: Text(e.key,
+                                            style: TextStyle(
+                                                fontSize: 14,
+                                                decoration: e.value
+                                                    ? TextDecoration.lineThrough
+                                                    : null)))
+                                ])),
+                          ],
+                        ],
+                        '心情': [
+                          const SizedBox(height: 20),
+                          const SectionHeader(title: '今天感觉如何？'),
+                          const SizedBox(height: 8),
+                          Wrap(spacing: 8, children: [
+                            for (final mood in [
+                              '状态不错',
+                              '有点犯困',
+                              '胎动活跃',
+                              '腰酸背痛',
+                              '胃口很好'
+                            ])
+                              FilterChip(
+                                  label: Text(mood),
+                                  selected: s.todayMoods.contains(mood),
+                                  onSelected: (_) => actions.toggleMood(mood))
+                          ]),
+                          const SizedBox(height: 14),
+                          FilledButton.icon(
+                              icon: const Icon(CupertinoIcons.pencil),
+                              label: const Text('写孕期日记'),
+                              onPressed: () =>
+                                  context.push('/checklist-detail?tab=1'))
+                        ],
+                      }),
                     ]))));
   }
 }

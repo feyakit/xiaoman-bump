@@ -1,3 +1,6 @@
+import 'family_cipher.dart';
+import 'package:cryptography/cryptography.dart' as crypt;
+import 'package:flutter/material.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -8,6 +11,34 @@ import 'package:path_provider/path_provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class MediaService {
+  static crypt.SecretKey? deviceKey;
+  static final _cipher = crypt.AesGcm.with256bits();
+  static Future<Uint8List> read(String path) async {
+    final file = File(path);
+    final bytes = await file.readAsBytes();
+    if (!path.endsWith('.xmi')) return bytes;
+    final box = crypt.SecretBox.fromConcatenation(bytes,
+        nonceLength: 12, macLength: 16);
+    return Uint8List.fromList(
+        await _cipher.decrypt(box, secretKey: deviceKey!));
+  }
+
+  static Widget thumbnail(String path,
+          {required double width, required double height, BoxFit? fit}) =>
+      FutureBuilder<Uint8List>(
+          future: read(path),
+          builder: (_, snap) => snap.hasData
+              ? Image.memory(snap.data!,
+                  width: width,
+                  height: height,
+                  cacheWidth: (width * 3).round(),
+                  fit: fit)
+              : SizedBox(
+                  width: width,
+                  height: height,
+                  child: Icon(snap.hasError
+                      ? Icons.broken_image_outlined
+                      : Icons.photo_outlined)));
   static const _bucket = 'family-media';
   static final _uuid = RegExp(
     r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
@@ -38,12 +69,14 @@ class MediaService {
     }
   }
 
-  static Future<Map<String, dynamic>> upload(SupabaseClient client,
-      String family, Map<String, dynamic> payload) async {
+  static Future<Map<String, dynamic>> upload(
+      SupabaseClient client, String family, Map<String, dynamic> payload,
+      {FamilyCipher? cipher}) async {
     final bucket = client.storage.from(_bucket);
     final uploaded = <String>{};
     return _translate(family, payload, (path) async {
-      final bytes = await File(path).readAsBytes();
+      final raw = await read(path);
+      final bytes = cipher == null ? raw : await cipher.seal(raw, 'image');
       final key = '$family/${sha256.convert(bytes)}';
       if (uploaded.add(key) && !await bucket.exists(key)) {
         await bucket.uploadBinary(key, bytes,
@@ -53,8 +86,9 @@ class MediaService {
     });
   }
 
-  static Future<Map<String, dynamic>> download(SupabaseClient client,
-      String family, Map<String, dynamic> payload) async {
+  static Future<Map<String, dynamic>> download(
+      SupabaseClient client, String family, Map<String, dynamic> payload,
+      {FamilyCipher? cipher}) async {
     final bucket = client.storage.from(_bucket);
     return _translate(family, payload, (key) async {
       final hash = key.split('/').last;
@@ -62,14 +96,16 @@ class MediaService {
         throw const FormatException('Invalid family media key');
       }
       final file = await _localFile(hash);
-      if (await file.exists() &&
-          (await sha256.bind(file.openRead()).first).toString() == hash) {
+      if (cipher == null &&
+          await file.exists() &&
+          sha256.convert(await read(file.path)).toString() == hash) {
         return file.path;
       }
       final bytes = await bucket.download(key);
       if (sha256.convert(bytes).toString() != hash) {
         throw const FormatException('Image checksum mismatch');
       }
+      if (cipher != null) return importImage(await cipher.open(bytes, 'image'));
       await validateImage(bytes);
       return _save(file, bytes);
     });
@@ -107,15 +143,21 @@ class MediaService {
 
   static Future<String> persist(String path) async {
     final bytes = await File(path).readAsBytes();
+    if (deviceKey != null) await validateImage(bytes);
     return _save(await _localFile(sha256.convert(bytes).toString()), bytes);
   }
 
   static Future<File> _localFile(String hash) async {
     final dir = await getApplicationDocumentsDirectory();
-    return File('${dir.path}/family-media/$hash');
+    return File(
+        '${dir.path}/family-media/$hash${deviceKey == null ? '' : '.xmi'}');
   }
 
   static Future<String> _save(File file, Uint8List bytes) async {
+    if (deviceKey != null) {
+      bytes =
+          (await _cipher.encrypt(bytes, secretKey: deviceKey!)).concatenation();
+    }
     await file.parent.create(recursive: true);
     final temp = await file.parent.createTemp('write-');
     try {

@@ -13,6 +13,34 @@ class Medicine {
   final bool enabled, followUp;
   final int? stock;
   final int low, interval;
+  final String unit;
+  final List<String> photos;
+  final String leaflet;
+  final int perDose, cycleOn, cycleOff;
+  bool get archived => end != null && dayDiff(DateTime.now(), end!) > 0;
+  DateTime? runsOut(PillBox box, DateTime now) {
+    if (stock == null || !enabled) return null;
+    int left = stock! ~/ perDose;
+    if (left == 0) return dayOf(now);
+    for (int i = 0; i < 730; i++) {
+      final date = DateTime(now.year, now.month, now.day + i);
+      if (!activeOn(date)) continue;
+      for (final minute in times) {
+        final time = DateTime(
+            date.year, date.month, date.day, minute ~/ 60, minute % 60);
+        final log = box.logs[Dose.keyFor(id, time)];
+        if (log != null && log.status != DoseState.delayed) continue;
+        if (--left == 0) {
+          if (log?.later != null && dayDiff(log!.later!, date) > 0) {
+            return dayOf(log.later!);
+          }
+          return date;
+        }
+      }
+    }
+    return null;
+  }
+
   const Medicine(
       {required this.id,
       required this.name,
@@ -22,18 +50,25 @@ class Medicine {
       this.note = '',
       this.days = const [1, 2, 3, 4, 5, 6, 7],
       this.interval = 1,
+      this.unit = '次',
+      this.photos = const [],
+      this.leaflet = '',
+      this.perDose = 1,
+      this.cycleOn = 1,
+      this.cycleOff = 0,
       this.end,
       this.expiry,
       this.enabled = true,
       this.followUp = false,
       this.stock,
       this.low = 3});
-  bool get lowStock => stock != null && stock! <= low;
+  bool get lowStock => stock != null && (stock! <= low || stock! < perDose);
   bool activeOn(DateTime day) =>
       enabled &&
       dayDiff(day, start) >= 0 &&
       (end == null || dayDiff(day, end!) <= 0) &&
       days.contains(day.weekday) &&
+      dayDiff(day, start) % (cycleOn + cycleOff) < cycleOn &&
       dayDiff(day, start) % interval == 0;
   Medicine change({bool? enabled, int? stock}) => Medicine.fromJson({
         ...toJson(),
@@ -54,11 +89,20 @@ class Medicine {
         'followUp': followUp,
         'stock': stock,
         'low': low,
+        'unit': unit,
+        'photos': photos,
+        'leaflet': leaflet,
+        'perDose': perDose,
+        'cycleOn': cycleOn,
+        'cycleOff': cycleOff,
         'interval': interval
       };
   factory Medicine.fromJson(Map m) {
     final times = List<int>.from(m['times']), days = List<int>.from(m['days']);
-    if (times.isEmpty ||
+    if ((m['perDose'] ?? 1) < 1 ||
+        (m['cycleOn'] ?? 1) < 1 ||
+        (m['cycleOff'] ?? 0) < 0 ||
+        times.isEmpty ||
         times.length > 8 ||
         times.any((t) => t < 0 || t >= 1440) ||
         times.toSet().length != times.length ||
@@ -82,6 +126,12 @@ class Medicine {
         followUp: m['followUp'],
         stock: m['stock'],
         low: m['low'],
+        photos: List<String>.from(m['photos'] ?? []),
+        leaflet: m['leaflet'] ?? '',
+        unit: m['unit'] ?? '次',
+        perDose: m['perDose'] ?? 1,
+        cycleOn: m['cycleOn'] ?? 1,
+        cycleOff: m['cycleOff'] ?? 0,
         interval: m['interval']);
   }
 }
@@ -94,8 +144,10 @@ class DoseLog {
   final DateTime? later;
   final DoseState status;
   final bool deducted;
+  final int quantity;
   const DoseLog(this.id, this.name, this.dose, this.planned, this.recorded,
-      this.status, this.deducted, this.later);
+      this.status, this.deducted, this.later,
+      [this.quantity = 1]);
   String get key => Dose.keyFor(id, planned);
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -105,6 +157,7 @@ class DoseLog {
         'recorded': recorded.toIso8601String(),
         'status': status.name,
         'deducted': deducted,
+        'quantity': quantity,
         'later': later?.toIso8601String()
       };
   factory DoseLog.fromJson(Map m) => DoseLog(
@@ -115,7 +168,8 @@ class DoseLog {
       DateTime.parse(m['recorded']),
       DoseState.values.byName(m['status']),
       m['deducted'],
-      DateTime.tryParse(m['later'] ?? ''));
+      DateTime.tryParse(m['later'] ?? ''),
+      m['quantity'] ?? 1);
 }
 
 class Dose {
@@ -188,10 +242,13 @@ class PillBox {
     }
     if (status == null && previous == null) return this;
     final updated = Map.of(logs)..remove(slot.key);
-    final deduct = status == DoseState.taken && (med.stock ?? 0) > 0;
+    final quantity = (med.stock ?? 0).clamp(0, med.perDose);
+    final deduct = status == DoseState.taken && quantity > 0;
     final stock = med.stock == null
         ? null
-        : med.stock! + (previous?.deducted == true ? 1 : 0) - (deduct ? 1 : 0);
+        : med.stock! +
+            (previous?.deducted == true ? previous!.quantity : 0) -
+            (deduct ? quantity : 0);
     if (status != null) {
       updated[slot.key] = DoseLog(
           med.id,
@@ -204,7 +261,8 @@ class PillBox {
           status == DoseState.delayed
               ? (slot.due.isAfter(now) ? slot.due : now)
                   .add(Duration(minutes: delay))
-              : null);
+              : null,
+          quantity);
     }
     return PillBox(plans: put(med.change(stock: stock)).plans, logs: updated);
   }

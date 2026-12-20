@@ -1,3 +1,4 @@
+import 'family_cipher.dart';
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -82,7 +83,13 @@ class FamilySyncService {
   Future<int> push(
           PregnancyConfig c, Map<String, dynamic> payload, int revision) =>
       _withFamily(c, (client, family) async {
-        final data = await MediaService.upload(client, family, payload);
+        final cipher = await FamilyCipher.create(c.inviteCode, family);
+        final translated =
+            await MediaService.upload(client, family, payload, cipher: cipher);
+        final data = {
+          'v5': base64Encode(await cipher.seal(
+              utf8.encode(jsonEncode(translated)), 'records/${revision + 1}'))
+        };
         return await client.rpc('save_bump',
             params: {'f': family, 'expected': revision, 'data': data}) as int;
       });
@@ -94,8 +101,17 @@ class FamilySyncService {
             .eq('family_id', family)
             .maybeSingle();
         if (row == null) throw const SyncFailure('未找到记录，请核对同步码并让伴侣先上传');
-        final data = await MediaService.download(
-            client, family, row['payload'] as Map<String, dynamic>);
+        final raw = row['payload'] as Map<String, dynamic>;
+        final cipher = raw.containsKey('v5')
+            ? await FamilyCipher.create(c.inviteCode, family)
+            : null;
+        final body = cipher == null
+            ? raw
+            : jsonDecode(utf8.decode(await cipher.open(
+                    base64Decode(raw['v5']), 'records/${row["revision"]}')))
+                as Map<String, dynamic>;
+        final data =
+            await MediaService.download(client, family, body, cipher: cipher);
         return (row['revision'] as int, data);
       });
 }

@@ -1,3 +1,4 @@
+import 'trend.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -13,6 +14,8 @@ import 'editor.dart';
 import 'medicine.dart';
 import 'reminders.dart';
 
+part 'medicine_link.dart';
+
 String _time(DateTime d) => DateFormat('HH:mm').format(d);
 String _date(DateTime d) => DateFormat('MM.dd HH:mm').format(d);
 String _status(DoseLog e) => switch (e.status) {
@@ -21,62 +24,6 @@ String _status(DoseLog e) => switch (e.status) {
       DoseState.delayed => '延至 ${_date(e.later!)}'
     };
 
-class MedicineLink extends ConsumerWidget {
-  const MedicineLink({super.key});
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    ref.watch(bumpAppProvider.select((s) => s.todayDateKey));
-    final box = ref.watch(bumpAppProvider.select((s) => s.medicine));
-    final rows = box.on(DateTime.now());
-    final remaining = rows.where((e) => e.pending);
-    final low = box.plans.where((m) => m.enabled && m.lowStock).length;
-    return Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: GlassCard(
-            onTap: () => context.push('/medicine'),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            child: Row(children: [
-              Container(
-                  width: 43,
-                  height: 43,
-                  decoration: BoxDecoration(
-                      color: context.inkChip,
-                      borderRadius: BorderRadius.circular(15)),
-                  child: Icon(Icons.medication_outlined,
-                      color: context.inkPillBg)),
-              const SizedBox(width: 12),
-              Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                    Text(box.plans.isEmpty ? '用药提醒' : '今日用药',
-                        style: const TextStyle(
-                            fontWeight: FontWeight.w700, fontSize: 16)),
-                    const SizedBox(height: 3),
-                    Text(
-                        box.plans.isEmpty
-                            ? '添加药品或营养补充剂'
-                            : rows.isEmpty
-                                ? '今天没有安排'
-                                : remaining.isEmpty
-                                    ? '今天的计划已记录'
-                                    : '${_time(remaining.first.due)}  ·  ${remaining.length} 次待确认',
-                        style: TextStyle(
-                            color: context.inkSecondary, fontSize: 13))
-                  ])),
-              if (low > 0)
-                Text('$low 项库存少',
-                    style:
-                        const TextStyle(color: AppColors.ember, fontSize: 12)),
-              Icon(
-                  box.plans.isEmpty
-                      ? Icons.add_circle_outline
-                      : Icons.chevron_right_rounded,
-                  color: context.inkPillBg)
-            ])));
-  }
-}
-
 class MedicineScreen extends ConsumerStatefulWidget {
   const MedicineScreen({super.key});
   @override
@@ -84,13 +31,44 @@ class MedicineScreen extends ConsumerStatefulWidget {
 }
 
 class _MedicineState extends ConsumerState<MedicineScreen> {
-  int tab = 0;
+  int tab = 0, limit = 30;
+  DateTimeRange? range;
+  Future<void> snooze(Dose d, int minutes) async {
+    if (minutes == 0) {
+      int n = 0;
+      final delay = await showDialog<int>(
+          context: context,
+          builder: (c) => AlertDialog(
+                  title: const Text('延后几分钟？'),
+                  content: TextField(
+                      autofocus: true,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(hintText: '1–180 分钟'),
+                      onChanged: (v) => n = int.tryParse(v) ?? 0),
+                  actions: [
+                    TextButton(
+                        onPressed: () => Navigator.pop(c),
+                        child: const Text('取消')),
+                    FilledButton(
+                        onPressed: () {
+                          if (n > 0 && n <= 180) Navigator.pop(c, n);
+                        },
+                        child: const Text('延后'))
+                  ]));
+      if (delay == null || !mounted) return;
+      minutes = delay;
+    }
+    await mark(d, DoseState.delayed, delay: minutes);
+  }
+
   DateTime? selected;
   late final Timer ticker;
   PillBox get box => ref.read(bumpAppProvider).medicine;
   @override
   void initState() {
     super.initState();
+    Reminders.open.addListener(handleAction);
+    handleAction();
     ticker = Timer.periodic(const Duration(seconds: 30), (_) {
       if (mounted) setState(() {});
     });
@@ -98,8 +76,43 @@ class _MedicineState extends ConsumerState<MedicineScreen> {
 
   @override
   void dispose() {
+    Reminders.open.removeListener(handleAction);
     ticker.cancel();
     super.dispose();
+  }
+
+  void handleAction() {
+    final response = Reminders.action;
+    if (response == null) return;
+    Reminders.action = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      setState(() {
+        tab = 0;
+        selected = null;
+      });
+      final now = DateTime.now();
+      final slots = box.on(now).where((slot) {
+        final t = slot.due.millisecondsSinceEpoch ~/ 60000;
+        return slot.pending &&
+            (t == response.id || slot.med.followUp && t + 15 == response.id);
+      }).toList();
+      if (slots.length != 1) return;
+      final d = slots.single;
+      if (response.actionId == 'taken') {
+        await mark(d, DoseState.taken);
+      }
+      if (response.actionId == 'delay' &&
+          await confirm('延后 10 分钟？', d.med.name) &&
+          mounted) {
+        await mark(d, DoseState.delayed, delay: 10);
+      }
+      if (response.actionId == 'skip' &&
+          await confirm('跳过此次安排？', d.med.name) &&
+          mounted) {
+        await mark(d, DoseState.skipped);
+      }
+    });
   }
 
   Future<void> update(PillBox next, {bool ask = false}) async {
@@ -232,7 +245,7 @@ class _MedicineState extends ConsumerState<MedicineScreen> {
                     keyboardType: TextInputType.number,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     maxLength: 5,
-                    decoration: const InputDecoration(labelText: '新增可用次数'),
+                    decoration: InputDecoration(labelText: '新增库存（${med.unit}）'),
                     onChanged: (v) => count = int.tryParse(v) ?? 0),
                 actions: [
                   TextButton(
@@ -284,7 +297,7 @@ class _MedicineState extends ConsumerState<MedicineScreen> {
               [
                 d.med.dose,
                 if (d.med.note.isNotEmpty) d.med.note,
-                if (d.med.stock != null) '余 ${d.med.stock} 次'
+                if (d.med.stock != null) '余 ${d.med.stock} ${d.med.unit}'
               ].join('  ·  '),
               style: TextStyle(fontSize: 14, color: context.inkBody)),
           if (state != null)
@@ -308,8 +321,9 @@ class _MedicineState extends ConsumerState<MedicineScreen> {
               if (dayDiff(d.due, now) >= 0)
                 PopupMenuButton<int>(
                     tooltip: '延后提醒',
-                    onSelected: (v) => mark(d, DoseState.delayed, delay: v),
+                    onSelected: (v) => snooze(d, v),
                     itemBuilder: (_) => [
+                          const PopupMenuItem(value: 0, child: Text('自定义时间')),
                           for (final t in [5, 10, 15, 30, 60])
                             PopupMenuItem(value: t, child: Text('延后 $t 分钟'))
                         ],
@@ -354,9 +368,15 @@ class _MedicineState extends ConsumerState<MedicineScreen> {
               '${DateFormat('yyyy.MM.dd').format(med.start)} 起${med.end == null ? '' : ' 至 ${DateFormat('yyyy.MM.dd').format(med.end!)}'}',
               style: TextStyle(color: context.inkSecondary, fontSize: 12)),
           if (med.stock != null)
-            Text('剩余 ${med.stock} 次${med.lowStock ? '  ·  库存不足，请核对' : ''}',
+            Text(
+                '剩余 ${med.stock} ${med.unit}${med.lowStock ? '  ·  库存不足，请核对' : ''}',
                 style: TextStyle(
                     color: med.lowStock ? AppColors.ember : context.inkBody)),
+          if (med.cycleOff > 0)
+            Text('连续 ${med.cycleOn} 天，暂停 ${med.cycleOff} 天'),
+          if (med.runsOut(box, DateTime.now()) case final date?)
+            Text(
+                '按计划预计 ${DateFormat("yyyy.MM.dd").format(date)} 用尽 · 每次扣 ${med.perDose} ${med.unit}'),
           if (remaining != null)
             Text(
                 '有效期至 ${DateFormat('yyyy.MM.dd').format(med.expiry!)}${remaining < 0 ? '  ·  已过期' : remaining <= 14 ? '  ·  即将到期' : ''}',
@@ -390,8 +410,15 @@ class _MedicineState extends ConsumerState<MedicineScreen> {
       ..sort((a, b) => b.recorded.compareTo(a.recorded));
     final taken = rows.where((d) => d.log?.status == DoseState.taken).length;
     final left = rows.where((d) => d.pending).length;
-    final recent = logs.where(
-        (l) => dayDiff(now, l.recorded) >= 0 && dayDiff(now, l.recorded) < 7);
+    final filtered = logs
+        .where((e) =>
+            range == null ||
+            dayDiff(e.recorded, range!.start) >= 0 &&
+                dayDiff(e.recorded, range!.end) <= 0)
+        .toList();
+    final recent = filtered.where((l) =>
+        range != null ||
+        dayDiff(now, l.recorded) >= 0 && dayDiff(now, l.recorded) < 7);
     final low = b.plans
         .where((e) =>
             e.enabled &&
@@ -443,6 +470,21 @@ class _MedicineState extends ConsumerState<MedicineScreen> {
                                                   child: const Text('设置'))
                                             ])))),
                           if (tab == 0) ...[
+                            if (rows.isNotEmpty)
+                              TweenAnimationBuilder<double>(
+                                  duration: motion(context, 350),
+                                  tween:
+                                      Tween(begin: 0, end: taken / rows.length),
+                                  builder: (_, v, child) => Padding(
+                                      padding:
+                                          const EdgeInsets.only(bottom: 12),
+                                      child: LinearProgressIndicator(
+                                          value: v,
+                                          backgroundColor: context.inkChip,
+                                          color: context.inkPillBg,
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                          minHeight: 6))),
                             GlassCard(
                                 tint: context.isDarkMode
                                     ? context.inkChip
@@ -543,22 +585,79 @@ class _MedicineState extends ConsumerState<MedicineScreen> {
                             for (final d in rows)
                               FadeSlideIn(
                                   key: ValueKey(d.key), child: _dose(d)),
+                            Row(children: [
+                              Expanded(
+                                  child: TextButton.icon(
+                                      icon: const Icon(Icons.date_range),
+                                      label: const Text('用药月历'),
+                                      onPressed: () async {
+                                        final d = await showDatePicker(
+                                            context: context,
+                                            initialDate: day,
+                                            firstDate: DateTime(2000),
+                                            lastDate: DateTime(2100));
+                                        if (d != null && mounted) {
+                                          setState(() => selected = d);
+                                        }
+                                      })),
+                              TextButton(
+                                  onPressed: () =>
+                                      setState(() => selected = null),
+                                  child: const Text('今天')),
+                              const TextButton(
+                                  onPressed: Reminders.test,
+                                  child: Text('测试通知'))
+                            ]),
                           ],
                           if (tab == 1) ...[
-                            for (final med in b.plans) _plan(med),
+                            for (final med in b.plans.where((m) => !m.archived))
+                              _plan(med),
+                            if (b.plans.any((m) => m.archived))
+                              ExpansionTile(
+                                  title: const Text('已结束的疗程'),
+                                  children: [
+                                    for (final m
+                                        in b.plans.where((m) => m.archived))
+                                      _plan(m)
+                                  ]),
                             FilledButton(
                                 onPressed: () => edit(),
                                 child: const Text('添加用药计划'))
                           ],
                           if (tab == 2) ...[
+                            Wrap(children: [
+                              TextButton.icon(
+                                  icon: const Icon(Icons.calendar_month),
+                                  label: Text(range == null
+                                      ? '选择日期范围'
+                                      : '${DateFormat('MM.dd').format(range!.start)} 至 ${DateFormat('MM.dd').format(range!.end)}'),
+                                  onPressed: () async {
+                                    final r = await showDateRangePicker(
+                                        context: context,
+                                        firstDate: DateTime(2000),
+                                        lastDate: now,
+                                        initialDateRange: range);
+                                    if (r != null && mounted) {
+                                      setState(() {
+                                        range = r;
+                                        limit = 30;
+                                      });
+                                    }
+                                  }),
+                              if (range != null)
+                                TextButton(
+                                    onPressed: () =>
+                                        setState(() => range = null),
+                                    child: const Text('全部'))
+                            ]),
                             if (logs.isNotEmpty)
                               GlassCard(
                                   child: Column(
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
-                                    const Text('近 7 天',
-                                        style: TextStyle(
+                                    Text(range == null ? '近 7 天' : '所选日期',
+                                        style: const TextStyle(
                                             fontWeight: FontWeight.w700,
                                             fontSize: 16)),
                                     const SizedBox(height: 12),
@@ -583,10 +682,20 @@ class _MedicineState extends ConsumerState<MedicineScreen> {
                                         ]))
                                     ])
                                   ])),
-                            if (logs.isEmpty)
+                            if (filtered.isNotEmpty)
+                              Padding(
+                                  padding: const EdgeInsets.all(12),
+                                  child:
+                                      DoseTrend(logs: filtered, range: range)),
+                            if (filtered.isEmpty)
                               const GlassCard(
                                   child: Text('还没有用药记录，完成打卡后可在这里查看。')),
-                            for (final l in logs)
+                            if (filtered.length > limit)
+                              TextButton(
+                                  onPressed: () => setState(() => limit += 30),
+                                  child:
+                                      Text('显示更多（$limit/${filtered.length}）')),
+                            for (final l in filtered.take(limit))
                               ListTile(
                                   contentPadding:
                                       const EdgeInsets.symmetric(horizontal: 6),

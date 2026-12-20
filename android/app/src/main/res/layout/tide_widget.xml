@@ -1,0 +1,7 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center_vertical" android:orientation="vertical" android:padding="14dp" android:background="@drawable/tide_panel">
+<TextClock android:layout_width="wrap_content" android:layout_height="wrap_content" android:format12Hour="'小满孕记   'M月d日" android:format24Hour="'小满孕记   'M月d日" android:textStyle="bold" android:textSize="17sp" android:textColor="#143E47"/>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+<TextView android:id="@+id/tide0" android:layout_width="0dp" android:layout_weight="1" android:layout_height="44dp" android:gravity="center" android:textColor="#086E68" android:text="今日用药"/>
+<TextView android:id="@+id/tide1" android:layout_width="0dp" android:layout_weight="1" android:layout_height="44dp" android:gravity="center" android:textColor="#086E68" android:text="数胎动"/>
+<TextView android:id="@+id/tide2" android:layout_width="0dp" android:layout_weight="1" android:layout_height="44dp" android:gravity="center" android:textColor="#086E68" android:text="产检"/>
+</LinearLayout></LinearLayout>

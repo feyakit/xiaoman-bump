@@ -19,3 +19,9 @@ coverage/
 supabase/node_modules/
 
 android/.kotlin/
+
+# Local signing material
+*.p12
+*.jks
+*.keystore
+Signing-Private/

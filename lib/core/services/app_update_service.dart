@@ -1,3 +1,4 @@
+import 'package:crypto/crypto.dart';
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
@@ -12,6 +13,7 @@ class AppUpdateInfo {
   final String apkDownloadUrl;
   final String apkFileName;
   final int apkSizeBytes;
+  final String digest;
   final bool hasUpdate;
 
   const AppUpdateInfo({
@@ -22,6 +24,7 @@ class AppUpdateInfo {
     required this.apkDownloadUrl,
     required this.apkFileName,
     required this.apkSizeBytes,
+    this.digest = '',
     required this.hasUpdate,
   });
 
@@ -36,7 +39,7 @@ class AppUpdateService {
   static const String _repoOwner = 'feyakit';
   static const String _repoName = 'xiaoman-bump';
   static const String _fallbackVersion =
-      String.fromEnvironment('APP_VERSION', defaultValue: '4.0.1');
+      String.fromEnvironment('APP_VERSION', defaultValue: '5.0.0');
 
   static const MethodChannel _channel =
       MethodChannel('com.xiaomanbump.xiaoman_bump/updater');
@@ -148,6 +151,7 @@ class AppUpdateService {
       apkDownloadUrl: downloadUrl,
       apkFileName: fileName,
       apkSizeBytes: size,
+      digest: apkAsset?['digest']?.toString() ?? '',
       hasUpdate: hasUpdate,
     );
   }
@@ -198,6 +202,11 @@ class AppUpdateService {
       cancelToken: cancelToken,
       onReceiveProgress: onProgress,
     );
+    final actual = 'sha256:${await sha256.bind(file.openRead()).first}';
+    if (info.digest != actual || info.apkSizeBytes != await file.length()) {
+      await file.delete();
+      throw const FormatException('安装包校验失败，请从官方发布页重新下载');
+    }
     return savePath;
   }
 
