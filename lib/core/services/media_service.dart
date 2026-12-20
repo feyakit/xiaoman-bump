@@ -13,10 +13,26 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 class MediaService {
   static crypt.SecretKey? deviceKey;
   static final _cipher = crypt.AesGcm.with256bits();
+  static Future<File> resolve(String path) async {
+    final direct = File(path);
+    if (await direct.exists()) return direct;
+    final marker = '/family-media/';
+    final idx = path.lastIndexOf(marker);
+    if (idx != -1) {
+      final name = path.substring(idx + marker.length);
+      if (name.isNotEmpty && !name.contains('/')) {
+        final dir = await getApplicationDocumentsDirectory();
+        final candidate = File('${dir.path}/family-media/$name');
+        if (await candidate.exists()) return candidate;
+      }
+    }
+    return direct;
+  }
+
   static Future<Uint8List> read(String path) async {
-    final file = File(path);
+    final file = await resolve(path);
     final bytes = await file.readAsBytes();
-    if (!path.endsWith('.xmi')) return bytes;
+    if (!file.path.endsWith('.xmi')) return bytes;
     final box = crypt.SecretBox.fromConcatenation(bytes,
         nonceLength: 12, macLength: 16);
     return Uint8List.fromList(

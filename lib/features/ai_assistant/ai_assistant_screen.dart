@@ -22,7 +22,6 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
   final _controller = TextEditingController();
   final _scrollController = ScrollController();
   final _aiService = AiService();
-  final List<ChatMessage> _messages = [];
   bool _loading = false;
 
   static const _quickPrompts = [
@@ -42,18 +41,16 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
   Future<void> _send(String text) async {
     final trimmed = text.trim();
     if (trimmed.isEmpty || _loading) return;
-    final history = List<ChatMessage>.of(_messages);
+    final history = List<ChatMessage>.of(ref.read(bumpAppProvider).chatMessages);
     _controller.clear();
 
-    setState(() {
-      _messages.add(ChatMessage(
-        id: const Uuid().v4(),
-        isUser: true,
-        text: trimmed,
-        timestamp: DateTime.now(),
-      ));
-      _loading = true;
-    });
+    setState(() => _loading = true);
+    await ref.read(bumpAppProvider.notifier).addChatMessage(ChatMessage(
+          id: const Uuid().v4(),
+          isUser: true,
+          text: trimmed,
+          timestamp: DateTime.now(),
+        ));
     _scrollToBottom();
 
     final config = ref.read(bumpAppProvider).config;
@@ -64,16 +61,34 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
     );
 
     if (!mounted) return;
-    setState(() {
-      _messages.add(ChatMessage(
-        id: const Uuid().v4(),
-        isUser: false,
-        text: reply,
-        timestamp: DateTime.now(),
-      ));
-      _loading = false;
-    });
+    await ref.read(bumpAppProvider.notifier).addChatMessage(ChatMessage(
+          id: const Uuid().v4(),
+          isUser: false,
+          text: reply,
+          timestamp: DateTime.now(),
+        ));
+    if (mounted) setState(() => _loading = false);
     _scrollToBottom();
+  }
+
+  Future<void> _confirmClear() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('清空对话记录？'),
+        content: const Text('将清空本机保存的 AI 聊天历史，不影响产检与健康记录。'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('清空')),
+        ],
+      ),
+    );
+    if (ok == true && mounted) {
+      await ref.read(bumpAppProvider.notifier).clearChatMessages();
+    }
   }
 
   Future<void> _shareMetrics() async {
@@ -126,7 +141,9 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final config = ref.watch(bumpAppProvider).config;
+    final appState = ref.watch(bumpAppProvider);
+    final config = appState.config;
+    final messages = appState.chatMessages;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
@@ -142,6 +159,12 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
           ],
         ),
         actions: [
+          if (messages.isNotEmpty)
+            IconButton(
+              tooltip: '清空对话',
+              icon: const Icon(CupertinoIcons.trash, size: 19),
+              onPressed: _loading ? null : _confirmClear,
+            ),
           IconButton(
               tooltip: '整理最近体征',
               icon: const Icon(Icons.insights_rounded),
@@ -158,7 +181,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
           child: Column(
             children: [
               Expanded(
-                child: _messages.isEmpty
+                child: messages.isEmpty
                     ? SingleChildScrollView(
                         padding: const EdgeInsets.all(20),
                         child: FadeSlideIn(
@@ -273,9 +296,9 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
                     : ListView.builder(
                         controller: _scrollController,
                         padding: const EdgeInsets.fromLTRB(18, 10, 18, 16),
-                        itemCount: _messages.length + (_loading ? 1 : 0),
+                        itemCount: messages.length + (_loading ? 1 : 0),
                         itemBuilder: (context, index) {
-                          if (index == _messages.length) {
+                          if (index == messages.length) {
                             return Padding(
                               padding: const EdgeInsets.symmetric(vertical: 10),
                               child: Row(
@@ -298,7 +321,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
                               ),
                             );
                           }
-                          final msg = _messages[index];
+                          final msg = messages[index];
                           return Align(
                             alignment: msg.isUser
                                 ? Alignment.centerRight

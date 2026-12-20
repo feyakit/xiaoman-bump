@@ -1,6 +1,5 @@
 import 'media_service.dart';
 import 'dart:convert';
-import 'dart:io';
 import 'dart:isolate';
 import 'package:dio/dio.dart';
 import 'package:image/image.dart' as img;
@@ -11,7 +10,13 @@ Future<String> _reportJpeg(String path) async {
   final raw = await MediaService.read(path);
   return Isolate.run(() {
     final source = img.decodeImage(raw, frame: 0);
-    if (source == null) throw const FormatException('Unsupported image');
+    if (source == null) {
+      // If bytes already look like JPEG, pass through directly.
+      if (raw.length > 3 && raw[0] == 0xFF && raw[1] == 0xD8 && raw[2] == 0xFF) {
+        return base64Encode(raw);
+      }
+      throw const FormatException('Unsupported image');
+    }
     var image = img.bakeOrientation(source);
     image.exif = img.ExifData();
     const limit = 1600;
@@ -22,7 +27,7 @@ Future<String> _reportJpeg(String path) async {
           height: landscape ? null : limit,
           interpolation: img.Interpolation.average);
     }
-    return base64Encode(img.encodeJpg(image, quality: 85));
+    return base64Encode(img.encodeJpg(image, quality: 82));
   });
 }
 
@@ -43,9 +48,54 @@ class AiService {
     BaseOptions(
       followRedirects: false,
       connectTimeout: const Duration(seconds: 25),
-      receiveTimeout: const Duration(seconds: 60),
+      receiveTimeout: const Duration(seconds: 120),
     ),
   );
+
+  static String _extractContent(dynamic raw) {
+    final data = raw is String ? jsonDecode(raw) : raw;
+    if (data is! Map) throw const FormatException('响应格式异常');
+    final choices = data['choices'];
+    if (choices is! List || choices.isEmpty) {
+      throw const FormatException('未返回有效回复');
+    }
+    final msg = choices.first['message'];
+    if (msg is! Map) throw const FormatException('消息格式异常');
+    final content = msg['content'];
+    if (content is String && content.trim().isNotEmpty) return content.trim();
+    if (content is List) {
+      final joined = content
+          .whereType<Map>()
+          .map((e) => e['text']?.toString() ?? '')
+          .join()
+          .trim();
+      if (joined.isNotEmpty) return joined;
+    }
+    final reasoning = msg['reasoning_content'];
+    if (reasoning is String && reasoning.trim().isNotEmpty) {
+      return reasoning.trim();
+    }
+    throw const FormatException('AI 返回内容为空');
+  }
+
+  static String _formatDioError(DioException e, String fallback) {
+    final code = e.response?.statusCode;
+    final body = e.response?.data;
+    String detail = '';
+    if (body is Map) {
+      final err = body['error'];
+      if (err is Map && err['message'] != null) {
+        detail = err['message'].toString();
+      } else if (body['message'] != null) {
+        detail = body['message'].toString();
+      }
+    } else if (body is String && body.trim().isNotEmpty) {
+      detail = body.trim();
+    }
+    if (detail.length > 160) detail = '${detail.substring(0, 160)}…';
+    final reason = detail.isNotEmpty ? detail : (e.message ?? fallback);
+    return '${code ?? ''} $reason'.trim();
+  }
 
   static const String _disclaimer =
       '\n\n---\n*提示：以上 AI 内容仅供信息整理与科普参考，不构成医疗诊断，请以产科医生意见为准。*';
@@ -98,11 +148,10 @@ class AiService {
           'temperature': 0.5,
         },
       );
-      final choices = resp.data['choices'] as List<dynamic>;
-      final content = choices.first['message']['content'] as String;
+      final content = _extractContent(resp.data);
       return '$content$_disclaimer';
     } on DioException catch (e) {
-      return '请求 AI 服务失败：${e.response?.statusCode ?? ''} ${e.message ?? '请检查网络与 API 配置'}';
+      return '请求 AI 服务失败：${_formatDioError(e, '请检查网络与 API 配置')}';
     } catch (e) {
       return '解析 AI 回复出错：$e';
     }
@@ -118,7 +167,7 @@ class AiService {
       return '请先在「我的 → 设置 → AI 接口配置」中填写支持多模态识图的 API Key（如 gpt-4o-mini / gemini-2.5-flash），即可自动拍照解读产检报告。';
     }
 
-    final file = File(imagePath);
+    final file = await MediaService.resolve(imagePath);
     if (!await file.exists()) {
       return '未找到报告图片文件，请重新上传。';
     }
@@ -169,11 +218,10 @@ class AiService {
           'temperature': 0.3,
         },
       );
-      final choices = resp.data['choices'] as List<dynamic>;
-      final content = choices.first['message']['content'] as String;
+      final content = _extractContent(resp.data);
       return '$content$_disclaimer';
     } on DioException catch (e) {
-      return 'AI 识图请求失败：${e.response?.statusCode ?? ''} ${e.message ?? '请确认所选模型支持图片输入'}';
+      return 'AI 识图请求失败：${_formatDioError(e, '请确认所选模型支持图片输入')}';
     } catch (e) {
       return '解析报告失败：$e';
     }

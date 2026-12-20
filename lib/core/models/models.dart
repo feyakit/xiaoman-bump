@@ -542,4 +542,20 @@ class ChatMessage {
     required this.text,
     required this.timestamp,
   });
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'isUser': isUser,
+        'text': text,
+        'timestamp': timestamp.toIso8601String(),
+      };
+
+  factory ChatMessage.fromJson(Map<String, dynamic> json) => ChatMessage(
+        id: json['id'] as String? ?? const Uuid().v4(),
+        isUser: json['isUser'] as bool? ?? false,
+        text: json['text'] as String? ?? '',
+        timestamp: json['timestamp'] != null
+            ? DateTime.parse(json['timestamp'] as String)
+            : DateTime.now(),
+      );
 }

@@ -25,6 +25,7 @@ class BumpAppState {
   final List<CheckupItem> checkups;
   final List<ChecklistItem> checklist;
   final List<DiaryEntry> diaryEntries;
+  final List<ChatMessage> chatMessages;
   final Map<String, bool> todayHabits;
   final List<String> todayMoods;
   final String todayDateKey;
@@ -42,6 +43,7 @@ class BumpAppState {
     this.checkups = const [],
     this.checklist = const [],
     this.diaryEntries = const [],
+    this.chatMessages = const [],
     this.todayHabits = const {},
     this.todayMoods = const [],
     this.todayDateKey = '',
@@ -74,6 +76,7 @@ class BumpAppState {
     List<CheckupItem>? checkups,
     List<ChecklistItem>? checklist,
     List<DiaryEntry>? diaryEntries,
+    List<ChatMessage>? chatMessages,
     Map<String, bool>? todayHabits,
     List<String>? todayMoods,
     String? todayDateKey,
@@ -90,6 +93,7 @@ class BumpAppState {
       checkups: checkups ?? this.checkups,
       checklist: checklist ?? this.checklist,
       diaryEntries: diaryEntries ?? this.diaryEntries,
+      chatMessages: chatMessages ?? this.chatMessages,
       todayHabits: todayHabits ?? this.todayHabits,
       todayMoods: todayMoods ?? this.todayMoods,
       todayDateKey: todayDateKey ?? this.todayDateKey,
@@ -179,6 +183,9 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
         diaryEntries: (map['diaryEntries'] as List<dynamic>? ?? [])
             .map((e) => DiaryEntry.fromJson(e as Map<String, dynamic>))
             .toList(),
+        chatMessages: (map['chatMessages'] as List<dynamic>? ?? [])
+            .map((e) => ChatMessage.fromJson(e as Map<String, dynamic>))
+            .toList(),
         todayHabits: habits,
         todayMoods: moods,
         todayDateKey: todayKey,
@@ -204,6 +211,19 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
     await _persist();
   }
 
+  Future<void> addChatMessage(ChatMessage msg) async {
+    final next = [...state.chatMessages, msg];
+    final trimmed =
+        next.length > 100 ? next.sublist(next.length - 100) : next;
+    state = state.copyWith(chatMessages: trimmed);
+    await _persist();
+  }
+
+  Future<void> clearChatMessages() async {
+    state = state.copyWith(chatMessages: const []);
+    await _persist();
+  }
+
   Future<void> retrySave() async {
     await _persist();
     await Reminders.sync(state.medicine);
@@ -225,6 +245,7 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
       'checkups': state.checkups.map((e) => e.toJson()).toList(),
       'checklist': state.checklist.map((e) => e.toJson()).toList(),
       'diaryEntries': state.diaryEntries.map((e) => e.toJson()).toList(),
+      'chatMessages': state.chatMessages.map((e) => e.toJson()).toList(),
       'todayHabits': state.todayHabits,
       'todayMoods': state.todayMoods,
       'todayDateKey': state.todayDateKey,

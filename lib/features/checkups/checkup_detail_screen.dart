@@ -3,7 +3,6 @@ import 'report_view.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import '../companion/visit.dart';
-import 'dart:io';
 import 'dart:math' as math;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -156,6 +155,31 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
             const SnackBar(content: Text('请使用未加密且不超过 24 页的 PDF')));
       }
     }
+  }
+
+  Future<void> _deleteReportImage(CheckupItem item, int index) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('删除这张报告图片？'),
+        content: const Text('仅从本次产检档案中移除，不会影响其他记录。'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('删除')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final latest =
+        ref.read(bumpAppProvider).checkups.firstWhere((v) => v.id == item.id);
+    if (index < 0 || index >= latest.reportImagePaths.length) return;
+    final next = List<String>.of(latest.reportImagePaths)..removeAt(index);
+    await ref
+        .read(bumpAppProvider.notifier)
+        .updateCheckup(latest.copyWith(reportImagePaths: next));
   }
 
   Future<void> _runAiAnalysis(CheckupItem item) async {
@@ -502,42 +526,60 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
                                 const SizedBox(width: 10),
                             itemBuilder: (_, idx) {
                               final path = item.reportImagePaths[idx];
-                              final exists = File(path).existsSync();
-                              return GestureDetector(
-                                  onTap: () async {
-                                    final result = await Navigator.push<String>(
-                                        context,
-                                        MaterialPageRoute(
-                                            builder: (_) => ReportView(path)));
-                                    if (!mounted || result == null) return;
-                                    final latest = ref
-                                        .read(bumpAppProvider)
-                                        .checkups
-                                        .firstWhere((v) => v.id == item.id);
-                                    await ref
-                                        .read(bumpAppProvider.notifier)
-                                        .updateCheckup(latest.copyWith(
-                                            reportImagePaths: [
-                                              ...latest.reportImagePaths,
-                                              result
-                                            ]));
-                                  },
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(14),
-                                    child: exists
-                                        ? MediaService.thumbnail(path,
-                                            width: 100,
-                                            height: 100,
-                                            fit: BoxFit.cover)
-                                        : Container(
-                                            width: 100,
-                                            height: 100,
-                                            color: AppColors.surfaceTint,
-                                            alignment: Alignment.center,
-                                            child: const Text('已归档',
-                                                style: TextStyle(fontSize: 11)),
-                                          ),
-                                  ));
+                              return Stack(
+                                children: [
+                                  GestureDetector(
+                                    onTap: () async {
+                                      final result =
+                                          await Navigator.push<String>(
+                                              context,
+                                              MaterialPageRoute(
+                                                  builder: (_) =>
+                                                      ReportView(path)));
+                                      if (!mounted || result == null) return;
+                                      final latest = ref
+                                          .read(bumpAppProvider)
+                                          .checkups
+                                          .firstWhere((v) => v.id == item.id);
+                                      await ref
+                                          .read(bumpAppProvider.notifier)
+                                          .updateCheckup(latest.copyWith(
+                                              reportImagePaths: [
+                                                ...latest.reportImagePaths,
+                                                result
+                                              ]));
+                                    },
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(14),
+                                      child: MediaService.thumbnail(path,
+                                          width: 100,
+                                          height: 100,
+                                          fit: BoxFit.cover),
+                                    ),
+                                  ),
+                                  Positioned(
+                                    top: 4,
+                                    right: 4,
+                                    child: GestureDetector(
+                                      onTap: () =>
+                                          _deleteReportImage(item, idx),
+                                      child: Container(
+                                        width: 24,
+                                        height: 24,
+                                        decoration: BoxDecoration(
+                                          color: Colors.black.withAlpha(165),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: const Icon(
+                                          CupertinoIcons.xmark,
+                                          size: 13,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              );
                             },
                           ),
                         ),
