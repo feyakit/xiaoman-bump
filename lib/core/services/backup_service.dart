@@ -23,11 +23,12 @@ class BackupService {
       for (final key in [
         'lmpDate',
         'dueDate',
+        'cycleLengthDays',
         'babyNickname',
         'preHeightCm',
         'preWeightKg'
       ])
-        key: c[key],
+        if (c.containsKey(key)) key: c[key],
       for (final key in [
         'kickSessions',
         'contractionLogs',

@@ -71,13 +71,14 @@ class _CheckupsState extends ConsumerState<CheckupsScreen> {
                   if (titleCtrl.text.trim().isEmpty) return;
                   final week = int.tryParse(weekCtrl.text.trim());
                   if (week == null || week < 0 || week > 42) return;
-                  final lmp = ref.read(bumpAppProvider).config.lmpDate;
+                  final lmp = ref.read(bumpAppProvider).config.effectiveLmpDate;
                   final item = CheckupItem(
                     id: const Uuid().v4(),
                     weekNumber: week,
                     title: titleCtrl.text.trim(),
                     description: descCtrl.text.trim(),
-                    scheduledDate: lmp.add(Duration(days: week * 7)),
+                    scheduledDate:
+                        DateTime(lmp.year, lmp.month, lmp.day + week * 7),
                   );
                   await ref.read(bumpAppProvider.notifier).addCheckup(item);
                   if (ctx.mounted) Navigator.pop(ctx);

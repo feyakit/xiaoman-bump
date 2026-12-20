@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import '../../core/models/models.dart';
 import '../../core/services/app_state.dart';
 import '../../core/services/app_update_service.dart';
 import '../../core/theme/app_theme.dart';
@@ -54,6 +55,171 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     }
   }
 
+  Future<void> _showCalibrateSheet(PregnancyConfig config) async {
+    var useDueDate = false;
+    var cycle = config.cycleLengthDays;
+    var lmp = DateUtils.dateOnly(config.lmpDate);
+    var due = DateUtils.dateOnly(config.dueDate);
+    final fmt = DateFormat('yyyy 年 M 月 d 日');
+
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) {
+          final preview = PregnancyConfig(
+            lmpDate: lmp,
+            dueDate: due,
+            cycleLengthDays: cycle,
+          );
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('校准孕期与周期',
+                      style: AppType.serif(20, color: ctx.inkPrimary)),
+                  const SizedBox(height: 12),
+                  SoftSegmentedSwitch<bool>(
+                    items: const [(false, '末次月经'), (true, '已知预产期')],
+                    selected: useDueDate,
+                    onChanged: (v) => setModalState(() => useDueDate = v),
+                  ),
+                  const SizedBox(height: 8),
+                  ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                    leading: const Icon(CupertinoIcons.calendar),
+                    trailing: const Icon(CupertinoIcons.chevron_right, size: 16),
+                    title: Text(
+                      useDueDate
+                          ? '预产期：${fmt.format(due)}'
+                          : '末次月经：${fmt.format(lmp)}',
+                      style: const TextStyle(
+                          fontSize: 14, fontWeight: FontWeight.w600),
+                    ),
+                    onTap: () async {
+                      final today = DateUtils.dateOnly(DateTime.now());
+                      final firstDate =
+                          DateUtils.addDaysToDate(today, useDueDate ? -20 : -300);
+                      final lastDate =
+                          DateUtils.addDaysToDate(today, useDueDate ? 300 : 0);
+                      var initial = useDueDate ? due : lmp;
+                      if (initial.isBefore(firstDate)) initial = firstDate;
+                      if (initial.isAfter(lastDate)) initial = lastDate;
+                      final picked = await showDatePicker(
+                        context: ctx,
+                        helpText: useDueDate ? '选择预产期' : '选择末次月经第一天',
+                        firstDate: firstDate,
+                        lastDate: lastDate,
+                        initialDate: initial,
+                      );
+                      if (picked == null) return;
+                      setModalState(() {
+                        if (useDueDate) {
+                          due = picked;
+                          lmp = PregnancyConfig.calcLmpDate(due,
+                              cycleLengthDays: cycle);
+                        } else {
+                          lmp = picked;
+                          due = PregnancyConfig.calcDueDate(lmp,
+                              cycleLengthDays: cycle);
+                        }
+                      });
+                    },
+                  ),
+                  if (!useDueDate)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Row(
+                        children: [
+                          const Icon(CupertinoIcons.repeat, size: 18),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Text(
+                              '月经周期（默认 28 天）',
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                color: ctx.inkSecondary,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            visualDensity: VisualDensity.compact,
+                            onPressed:
+                                cycle > PregnancyConfig.minCycleLengthDays
+                                    ? () => setModalState(() {
+                                          cycle--;
+                                          due = PregnancyConfig.calcDueDate(lmp,
+                                              cycleLengthDays: cycle);
+                                        })
+                                    : null,
+                            icon: const Icon(CupertinoIcons.minus_circle,
+                                size: 20),
+                          ),
+                          SizedBox(
+                            width: 48,
+                            child: Text(
+                              '$cycle 天',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                  fontSize: 14, fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                          IconButton(
+                            visualDensity: VisualDensity.compact,
+                            onPressed:
+                                cycle < PregnancyConfig.maxCycleLengthDays
+                                    ? () => setModalState(() {
+                                          cycle++;
+                                          due = PregnancyConfig.calcDueDate(lmp,
+                                              cycleLengthDays: cycle);
+                                        })
+                                    : null,
+                            icon: const Icon(CupertinoIcons.plus_circle,
+                                size: 20),
+                          ),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '当前折算：孕 ${preview.currentWeek} 周 + ${preview.currentDayRemainder} 天 · 预产期 ${DateFormat('yyyy.MM.dd').format(due)}',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: ctx.inkPillBg),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '未完成且未手动改期的默认产检日程将同步更新。',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 12, color: ctx.inkMuted),
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(ctx, true),
+                    child: const Text('保存校准'),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    if (saved == true && mounted) {
+      await ref.read(bumpAppProvider.notifier).updatePregnancyDates(
+            lmpDate: lmp,
+            dueDate: due,
+            cycleLengthDays: cycle,
+          );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final appState = ref.watch(bumpAppProvider);
@@ -81,43 +247,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 PageHeading('我的', '家庭档案与偏好',
                     action: IconButton.filledTonal(
                         icon: const Icon(CupertinoIcons.calendar),
-                        tooltip: '校准预产期',
-                        onPressed: () async {
-                          final now = DateTime.now();
-                          final first = DateUtils.addDaysToDate(now, -20);
-                          final last = DateUtils.addDaysToDate(now, 280);
-                          final due = config.dueDate;
-                          final date = await showDatePicker(
-                              context: context,
-                              helpText: '校准预产期',
-                              firstDate: first,
-                              lastDate: last,
-                              initialDate:
-                                  due.isBefore(first) || due.isAfter(last)
-                                      ? now
-                                      : due);
-                          if (date == null || !context.mounted) return;
-                          final ok = await showDialog<bool>(
-                              context: context,
-                              builder: (ctx) => AlertDialog(
-                                      title: const Text('更新预产期？'),
-                                      content: Text(
-                                          '预产期将改为 ${DateFormat('yyyy.MM.dd').format(date)}。未完成且未手动改期的日程会随之调整。'),
-                                      actions: [
-                                        TextButton(
-                                            onPressed: () => Navigator.pop(ctx),
-                                            child: const Text('取消')),
-                                        FilledButton(
-                                            onPressed: () =>
-                                                Navigator.pop(ctx, true),
-                                            child: const Text('更新'))
-                                      ]));
-                          if (ok == true && mounted) {
-                            await ref
-                                .read(bumpAppProvider.notifier)
-                                .changeDueDate(date);
-                          }
-                        })),
+                        tooltip: '校准孕期与周期',
+                        onPressed: () => _showCalibrateSheet(config))),
                 FadeSlideIn(
                   child: GlassCard(
                     padding: const EdgeInsets.all(18),
@@ -168,7 +299,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    '预产期 ${DateFormat('yyyy.MM.dd').format(config.dueDate)}',
+                                    '预产期 ${DateFormat('yyyy.MM.dd').format(config.dueDate)}${config.cycleLengthDays == 28 ? '' : ' · 周期 ${config.cycleLengthDays} 天'}',
                                     style: TextStyle(
                                       fontSize: 11.5,
                                       color: context.inkMuted,

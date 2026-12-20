@@ -252,20 +252,39 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
   }
 
   Future<void> changeDueDate(DateTime due) async {
-    final lmp = DateTime(due.year, due.month, due.day - 280);
+    final cycle = state.config.cycleLengthDays;
+    final lmp = PregnancyConfig.calcLmpDate(due, cycleLengthDays: cycle);
+    await updatePregnancyDates(
+        lmpDate: lmp, dueDate: due, cycleLengthDays: cycle);
+  }
+
+  Future<void> updatePregnancyDates({
+    required DateTime lmpDate,
+    required DateTime dueDate,
+    required int cycleLengthDays,
+  }) async {
+    final clampedCycle = PregnancyConfig.clampCycleLength(cycleLengthDays);
+    final oldBase = state.config.effectiveLmpDate;
+    final newConfig = state.config.copyWith(
+      lmpDate: lmpDate,
+      dueDate: dueDate,
+      cycleLengthDays: clampedCycle,
+    );
+    final newBase = newConfig.effectiveLmpDate;
     state = state.copyWith(
-        config: state.config.copyWith(dueDate: due, lmpDate: lmp),
+        config: newConfig,
         checkups: [
           for (final item in state.checkups)
             if (item.isCompleted ||
                 item.scheduledDate == null ||
                 item.scheduledDate !=
-                    state.config.lmpDate
-                        .add(Duration(days: item.weekNumber * 7)))
+                    DateTime(oldBase.year, oldBase.month,
+                        oldBase.day + item.weekNumber * 7))
               item
             else
               item.copyWith(
-                  scheduledDate: lmp.add(Duration(days: item.weekNumber * 7)))
+                  scheduledDate: DateTime(newBase.year, newBase.month,
+                      newBase.day + item.weekNumber * 7))
         ]);
     await _persist();
   }
@@ -276,7 +295,7 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
         '记录今日胎动': false,
       };
 
-  static List<CheckupItem> _buildDefaultCheckups(DateTime lmpDate) {
+  static List<CheckupItem> _buildDefaultCheckups(DateTime effectiveLmpDate) {
     return PregnancyData.defaultCheckupTemplates.map((tpl) {
       final week = tpl['week'] as int;
       return CheckupItem(
@@ -284,7 +303,8 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
         weekNumber: week,
         title: tpl['title'] as String,
         description: tpl['desc'] as String,
-        scheduledDate: lmpDate.add(Duration(days: week * 7)),
+        scheduledDate: DateTime(effectiveLmpDate.year, effectiveLmpDate.month,
+            effectiveLmpDate.day + week * 7),
       );
     }).toList();
   }
@@ -304,7 +324,7 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
     final finalized = newConfig.copyWith(isInitialized: true);
     state = state.copyWith(
       config: finalized,
-      checkups: _buildDefaultCheckups(finalized.lmpDate),
+      checkups: _buildDefaultCheckups(finalized.effectiveLmpDate),
       checklist:
           state.checklist.isEmpty ? _buildDefaultChecklist() : state.checklist,
     );
@@ -550,6 +570,7 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
   static Map<String, dynamic> _payload(BumpAppState value) => {
         'lmpDate': value.config.lmpDate.toIso8601String(),
         'dueDate': value.config.dueDate.toIso8601String(),
+        'cycleLengthDays': value.config.cycleLengthDays,
         'babyNickname': value.config.babyNickname,
         'preHeightCm': value.config.preHeightCm,
         'preWeightKg': value.config.preWeightKg,
@@ -648,11 +669,12 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
       for (final key in [
         'lmpDate',
         'dueDate',
+        'cycleLengthDays',
         'preHeightCm',
         'preWeightKg',
         'babyNickname'
       ])
-        key: payload[key],
+        if (payload.containsKey(key)) key: payload[key],
     });
     return state.copyWith(
       config: updatedConfig,

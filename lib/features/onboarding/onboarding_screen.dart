@@ -20,15 +20,19 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   String _role = 'mom';
   bool _useDueDate = false;
+  int _cycleLengthDays = PregnancyConfig.defaultCycleLengthDays;
   DateTime? date;
   bool busy = false;
   final name = TextEditingController();
   final height = TextEditingController();
   final weight = TextEditingController();
   final form = GlobalKey<FormState>();
-  DateTime get first =>
-      _useDueDate ? DateUtils.addDaysToDate(date!, -280) : date!;
-  DateTime get due => DateUtils.addDaysToDate(first, 280);
+  DateTime get first => _useDueDate
+      ? PregnancyConfig.calcLmpDate(date!, cycleLengthDays: _cycleLengthDays)
+      : date!;
+  DateTime get due => _useDueDate
+      ? date!
+      : PregnancyConfig.calcDueDate(date!, cycleLengthDays: _cycleLengthDays);
   @override
   void dispose() {
     name.dispose();
@@ -39,12 +43,19 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   Future<void> pick() async {
     final today = DateUtils.dateOnly(DateTime.now());
+    final firstDate =
+        DateUtils.addDaysToDate(today, _useDueDate ? -20 : -300);
+    final lastDate =
+        DateUtils.addDaysToDate(today, _useDueDate ? 300 : 0);
+    var initial =
+        date ?? (_useDueDate ? DateUtils.addDaysToDate(today, 160) : today);
+    if (initial.isBefore(firstDate)) initial = firstDate;
+    if (initial.isAfter(lastDate)) initial = lastDate;
     final result = await showDatePicker(
         context: context,
-        firstDate: DateUtils.addDaysToDate(today, _useDueDate ? -20 : -300),
-        lastDate: DateUtils.addDaysToDate(today, _useDueDate ? 280 : 0),
-        initialDate:
-            date ?? (_useDueDate ? DateUtils.addDaysToDate(today, 160) : today));
+        firstDate: firstDate,
+        lastDate: lastDate,
+        initialDate: initial);
     if (mounted && result != null) setState(() => date = result);
   }
 
@@ -60,6 +71,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         babyNickname: name.text.trim().isEmpty ? '小宝贝' : name.text.trim(),
         lmpDate: first,
         dueDate: due,
+        cycleLengthDays: _cycleLengthDays,
         preHeightCm: double.tryParse(height.text),
         preWeightKg: double.tryParse(weight.text));
     setState(() => busy = true);
@@ -79,8 +91,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final fmt = DateFormat('yyyy 年 M 月 d 日');
-    final cfg =
-        date == null ? null : PregnancyConfig(lmpDate: first, dueDate: due);
+    final cfg = date == null
+        ? null
+        : PregnancyConfig(
+            lmpDate: first, dueDate: due, cycleLengthDays: _cycleLengthDays);
     Widget number(TextEditingController c, String label) => TextFormField(
         controller: c,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -169,6 +183,69 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                                                     fontSize: 14,
                                                     fontWeight:
                                                         FontWeight.w600))),
+                                        if (!_useDueDate)
+                                          Padding(
+                                            padding: const EdgeInsets.only(
+                                                left: 6, right: 2, bottom: 4),
+                                            child: Row(
+                                              children: [
+                                                const Icon(
+                                                    CupertinoIcons.repeat,
+                                                    size: 18),
+                                                const SizedBox(width: 14),
+                                                Expanded(
+                                                  child: Text(
+                                                    '月经周期（默认 28 天）',
+                                                    style: TextStyle(
+                                                      fontSize: 13.5,
+                                                      color:
+                                                          context.inkSecondary,
+                                                    ),
+                                                  ),
+                                                ),
+                                                IconButton(
+                                                  visualDensity:
+                                                      VisualDensity.compact,
+                                                  onPressed: _cycleLengthDays >
+                                                          PregnancyConfig
+                                                              .minCycleLengthDays
+                                                      ? () => setState(() =>
+                                                          _cycleLengthDays--)
+                                                      : null,
+                                                  icon: const Icon(
+                                                      CupertinoIcons
+                                                          .minus_circle,
+                                                      size: 20),
+                                                ),
+                                                SizedBox(
+                                                  width: 48,
+                                                  child: Text(
+                                                    '$_cycleLengthDays 天',
+                                                    textAlign: TextAlign.center,
+                                                    style: const TextStyle(
+                                                      fontSize: 14,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                    ),
+                                                  ),
+                                                ),
+                                                IconButton(
+                                                  visualDensity:
+                                                      VisualDensity.compact,
+                                                  onPressed: _cycleLengthDays <
+                                                          PregnancyConfig
+                                                              .maxCycleLengthDays
+                                                      ? () => setState(() =>
+                                                          _cycleLengthDays++)
+                                                      : null,
+                                                  icon: const Icon(
+                                                      CupertinoIcons
+                                                          .plus_circle,
+                                                      size: 20),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
                                         if (cfg != null)
                                           FadeSlideIn(
                                               child: Text(

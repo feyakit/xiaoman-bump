@@ -10,6 +10,7 @@ class PregnancyConfig {
   final String babyNickname;
   final DateTime lmpDate;
   final DateTime dueDate;
+  final int cycleLengthDays;
   final double? preHeightCm;
   final double? preWeightKg;
   final String inviteCode;
@@ -25,6 +26,19 @@ class PregnancyConfig {
   final String bloodType;
   final String allergies;
 
+  static const String defaultAiBaseUrl = String.fromEnvironment(
+    'DEFAULT_AI_BASE_URL',
+    defaultValue: 'https://api.openai.com/v1',
+  );
+  static const String defaultAiApiKey = String.fromEnvironment(
+    'DEFAULT_AI_API_KEY',
+    defaultValue: '',
+  );
+  static const String defaultAiModel = String.fromEnvironment(
+    'DEFAULT_AI_MODEL',
+    defaultValue: 'gpt-4o-mini',
+  );
+
   const PregnancyConfig({
     this.isInitialized = false,
     this.role = 'mom',
@@ -32,13 +46,14 @@ class PregnancyConfig {
     this.babyNickname = '小宝贝',
     required this.lmpDate,
     required this.dueDate,
+    this.cycleLengthDays = 28,
     this.preHeightCm,
     this.preWeightKg,
     this.inviteCode = '',
     this.darkMode = false,
-    this.aiBaseUrl = 'https://api.openai.com/v1',
-    this.aiApiKey = '',
-    this.aiModel = 'gpt-4o-mini',
+    this.aiBaseUrl = defaultAiBaseUrl,
+    this.aiApiKey = defaultAiApiKey,
+    this.aiModel = defaultAiModel,
     this.supabaseUrl = '',
     this.supabaseAnonKey = '',
     this.hospitalName = '',
@@ -57,12 +72,38 @@ class PregnancyConfig {
         lmpDate: lmp, dueDate: due, inviteCode: const Uuid().v4());
   }
 
-  int get gestationalDays {
-    final today = DateTime.now();
-    final start = DateTime.utc(lmpDate.year, lmpDate.month, lmpDate.day);
-    final current = DateTime.utc(today.year, today.month, today.day);
+  static const int minCycleLengthDays = 21;
+  static const int maxCycleLengthDays = 45;
+  static const int defaultCycleLengthDays = 28;
+
+  static int clampCycleLength(int days) =>
+      days.clamp(minCycleLengthDays, maxCycleLengthDays);
+
+  static DateTime calcDueDate(DateTime lmp,
+      {int cycleLengthDays = defaultCycleLengthDays}) {
+    final shift = clampCycleLength(cycleLengthDays) - defaultCycleLengthDays;
+    return DateTime(lmp.year, lmp.month, lmp.day + 280 + shift);
+  }
+
+  static DateTime calcLmpDate(DateTime due,
+      {int cycleLengthDays = defaultCycleLengthDays}) {
+    final shift = clampCycleLength(cycleLengthDays) - defaultCycleLengthDays;
+    return DateTime(due.year, due.month, due.day - 280 - shift);
+  }
+
+  /// 按标准 280 天孕期折算的有效起算日（= 预产期 - 280 天），
+  /// 同时兼容非 28 天月经周期校正与 B 超手调预产期。
+  DateTime get effectiveLmpDate =>
+      DateTime(dueDate.year, dueDate.month, dueDate.day - 280);
+
+  int gestationalDaysAt(DateTime now) {
+    final start = DateTime.utc(dueDate.year, dueDate.month, dueDate.day)
+        .subtract(const Duration(days: 280));
+    final current = DateTime.utc(now.year, now.month, now.day);
     return current.difference(start).inDays.clamp(0, 300);
   }
+
+  int get gestationalDays => gestationalDaysAt(DateTime.now());
 
   int get currentWeek => gestationalDays ~/ 7;
   int get currentDayRemainder => gestationalDays % 7;
@@ -101,6 +142,7 @@ class PregnancyConfig {
     String? babyNickname,
     DateTime? lmpDate,
     DateTime? dueDate,
+    int? cycleLengthDays,
     double? preHeightCm,
     double? preWeightKg,
     String? inviteCode,
@@ -123,6 +165,9 @@ class PregnancyConfig {
       babyNickname: babyNickname ?? this.babyNickname,
       lmpDate: lmpDate ?? this.lmpDate,
       dueDate: dueDate ?? this.dueDate,
+      cycleLengthDays: cycleLengthDays != null
+          ? clampCycleLength(cycleLengthDays)
+          : this.cycleLengthDays,
       preHeightCm: preHeightCm ?? this.preHeightCm,
       preWeightKg: preWeightKg ?? this.preWeightKg,
       inviteCode: inviteCode ?? this.inviteCode,
@@ -147,6 +192,7 @@ class PregnancyConfig {
         'babyNickname': babyNickname,
         'lmpDate': lmpDate.toIso8601String(),
         'dueDate': dueDate.toIso8601String(),
+        'cycleLengthDays': cycleLengthDays,
         'preHeightCm': preHeightCm,
         'preWeightKg': preWeightKg,
         'inviteCode': inviteCode,
@@ -165,6 +211,8 @@ class PregnancyConfig {
 
   factory PregnancyConfig.fromJson(Map<String, dynamic> json) {
     final fallback = PregnancyConfig.initial();
+    final savedKey = (json['aiApiKey'] as String? ?? '').trim();
+    final useBuildAiDefaults = savedKey.isEmpty && defaultAiApiKey.isNotEmpty;
     return PregnancyConfig(
       isInitialized: json['isInitialized'] as bool? ?? false,
       role: json['role'] as String? ?? 'mom',
@@ -176,15 +224,21 @@ class PregnancyConfig {
       dueDate: json['dueDate'] != null
           ? DateTime.parse(json['dueDate'] as String)
           : fallback.dueDate,
+      cycleLengthDays: clampCycleLength(
+          (json['cycleLengthDays'] as num?)?.toInt() ?? defaultCycleLengthDays),
       preHeightCm: (json['preHeightCm'] as num?)?.toDouble(),
       preWeightKg: (json['preWeightKg'] as num?)?.toDouble(),
       inviteCode: validCode(json['inviteCode'] as String? ?? '')
           ? json['inviteCode'] as String
           : fallback.inviteCode,
       darkMode: json['darkMode'] as bool? ?? false,
-      aiBaseUrl: json['aiBaseUrl'] as String? ?? 'https://api.openai.com/v1',
-      aiApiKey: json['aiApiKey'] as String? ?? '',
-      aiModel: json['aiModel'] as String? ?? 'gpt-4o-mini',
+      aiBaseUrl: useBuildAiDefaults
+          ? defaultAiBaseUrl
+          : (json['aiBaseUrl'] as String? ?? defaultAiBaseUrl),
+      aiApiKey: useBuildAiDefaults ? defaultAiApiKey : savedKey,
+      aiModel: useBuildAiDefaults
+          ? defaultAiModel
+          : (json['aiModel'] as String? ?? defaultAiModel),
       supabaseUrl: json['supabaseUrl'] as String? ?? '',
       supabaseAnonKey: json['supabaseAnonKey'] as String? ?? '',
       hospitalName: json['hospitalName'] as String? ?? '',
