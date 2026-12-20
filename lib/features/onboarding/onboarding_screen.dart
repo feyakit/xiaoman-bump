@@ -44,7 +44,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         firstDate: DateUtils.addDaysToDate(today, _useDueDate ? -20 : -300),
         lastDate: DateUtils.addDaysToDate(today, _useDueDate ? 280 : 0),
         initialDate:
-            date ?? DateUtils.addDaysToDate(today, _useDueDate ? 160 : -120));
+            date ?? (_useDueDate ? DateUtils.addDaysToDate(today, 160) : today));
     if (mounted && result != null) setState(() => date = result);
   }
 
