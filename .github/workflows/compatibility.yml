@@ -28,6 +28,7 @@ jobs:
         env:
           API: ${{ matrix.api }}
         run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           sudo chmod 666 /dev/kvm
           image="system-images;android-$API;google_apis;x86_64"
           sdkmanager "emulator" "$image"
