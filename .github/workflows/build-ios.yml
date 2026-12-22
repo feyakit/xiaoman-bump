@@ -9,6 +9,8 @@ on:
 jobs:
   build-ios:
     runs-on: macos-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -66,3 +68,10 @@ jobs:
         with:
           name: xiaoman-bump-${{ steps.ver.outputs.version_tag }}-ios-unsigned-ipa
           path: build/ios/ipa/${{ steps.ver.outputs.ipa_name }}
+
+      - name: Publish IPA to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.version_tag }}
+          files: build/ios/ipa/${{ steps.ver.outputs.ipa_name }}
