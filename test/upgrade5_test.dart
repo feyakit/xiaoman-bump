@@ -154,18 +154,17 @@ void main() {
     await expectLater(BackupService.restoreVolumes([files.first], pass),
         throwsFormatException);
   }, timeout: const Timeout(Duration(minutes: 2)));
-  testWidgets('small screen hub routes and layout choices', (tester) async {
+  testWidgets('small screen stage-first home and hub routes', (tester) async {
     await openApp(tester);
-    await tester.tap(find.byTooltip('首页布局'));
+    expect(find.text('孕期关键节点'), findsOneWidget);
+    await tester.ensureVisible(find.text('接下来要做什么'));
     await tester.pumpAndSettle();
-    expect(find.text('恢复默认布局'), findsOneWidget);
-    await tester.tap(find.text('保存'));
+    expect(find.text('接下来要做什么'), findsOneWidget);
+    await tester.tap(find.text('我的'));
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -420));
+    await tester.ensureVisible(find.text('陪伴手册与就诊资料'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('本周回顾'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('本周回顾'));
+    await tester.tap(find.text('陪伴手册与就诊资料'));
     await tester.pumpAndSettle();
     expect(find.byType(Hub), findsOneWidget);
     for (final tab in ['家庭', '育儿', '就诊']) {

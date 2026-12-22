@@ -1,3 +1,4 @@
+import '../companion/hub.dart';
 import '../../core/widgets/bay.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -416,6 +417,60 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           ),
                         ),
                       ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 12),
+
+                // 陪伴手册与就诊资料（收纳原首页冗余的陪伴/回顾/就诊看板）
+                GlassCard(
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const Hub()),
+                  ),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  radius: 22,
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 36,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: context.inkChip,
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        child: Icon(CupertinoIcons.doc_text_fill,
+                            size: 16, color: context.inkPrimary),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '陪伴手册与就诊资料',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: context.inkPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 1),
+                            Text(
+                              '本周回顾、家庭分工、育儿笔记与就诊清单',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: context.inkSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(CupertinoIcons.chevron_right,
+                          size: 14, color: context.inkMuted),
                     ],
                   ),
                 ),
