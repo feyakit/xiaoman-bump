@@ -37,28 +37,36 @@ class LiquidGlassSurface extends StatelessWidget {
 
     final Color baseFill;
     if (tintColor != null) {
-      baseFill = tintColor!.withAlpha(isClear ? (isDark ? 120 : 145) : (isDark ? 175 : 210));
+      baseFill = tintColor!.withAlpha(
+        isClear ? (isDark ? 160 : 185) : (isDark ? 215 : 230),
+      );
     } else if (isClear) {
       baseFill = isDark
-          ? const Color(0xFF132E3A).withAlpha(155)
-          : Colors.white.withAlpha(168);
+          ? const Color(0xFF132E3A).withAlpha(165)
+          : Colors.white.withAlpha(178);
     } else {
       baseFill = isDark
-          ? const Color(0xFF173642).withAlpha(215)
-          : Colors.white.withAlpha(225);
+          ? const Color(0xFF173642).withAlpha(220)
+          : Colors.white.withAlpha(230);
     }
 
-    final List<Color> glossColors = isDark
+    final List<Color> glossColors = tintColor != null
         ? [
-            Colors.white.withAlpha(isClear ? 34 : 24),
-            Colors.white.withAlpha(6),
-            Colors.white.withAlpha(0),
+            Colors.white.withAlpha(78),
+            Colors.white.withAlpha(18),
+            Colors.black.withAlpha(18),
           ]
-        : [
-            Colors.white.withAlpha(isClear ? 140 : 120),
-            Colors.white.withAlpha(22),
-            Colors.white.withAlpha(0),
-          ];
+        : (isDark
+            ? [
+                Colors.white.withAlpha(isClear ? 34 : 24),
+                Colors.white.withAlpha(6),
+                Colors.white.withAlpha(0),
+              ]
+            : [
+                Colors.white.withAlpha(isClear ? 135 : 115),
+                Colors.white.withAlpha(20),
+                Colors.white.withAlpha(0),
+              ]);
 
     final effectiveShadows = shadows ??
         [
@@ -89,16 +97,21 @@ class LiquidGlassSurface extends StatelessWidget {
               decoration: BoxDecoration(
                 color: baseFill,
                 borderRadius: BorderRadius.circular(radius),
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  stops: const [0.0, 0.45, 1.0],
-                  colors: glossColors,
-                ),
               ),
-              child: padding != null
-                  ? Padding(padding: padding!, child: child)
-                  : child,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(radius),
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: const [0.0, 0.48, 1.0],
+                    colors: glossColors,
+                  ),
+                ),
+                child: padding != null
+                    ? Padding(padding: padding!, child: child)
+                    : child,
+              ),
             ),
           ),
         ),
