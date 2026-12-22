@@ -148,25 +148,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       _shiftWeek(_dragDx < 0 ? 1 : -1, week, actual);
                     }
                   },
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: context.inkCard,
-                      borderRadius: BorderRadius.circular(28),
-                      border: Border.all(
-                        color: context.inkHairline.withAlpha(150),
-                        width: 0.7,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: (context.isDarkMode
-                                  ? Colors.black
-                                  : AppColors.warmShadow)
-                              .withAlpha(context.isDarkMode ? 45 : 14),
-                          blurRadius: 22,
-                          offset: const Offset(0, 8),
-                        ),
-                      ],
-                    ),
+                  child: LiquidGlassSurface(
+                    radius: 28,
+                    blur: 20,
+                    material: LiquidGlassMaterial.tinted,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [

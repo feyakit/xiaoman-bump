@@ -11,26 +11,15 @@ class AmbientMeshBackground extends StatelessWidget {
   const AmbientMeshBackground(
       {super.key, required this.child, this.showHaze = true});
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-      decoration: BoxDecoration(
-          gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              stops: const [
-            0,
-            .45,
-            1
-          ],
-              colors: [
-            showHaze
-                ? (context.isDarkMode
-                    ? const Color(0xff103440)
-                    : const Color(0xffe2f4f0))
-                : context.inkCanvas,
-            context.inkCanvas,
-            context.inkCanvas
-          ])),
-      child: SizedBox.expand(child: child));
+  Widget build(BuildContext context) {
+    if (!showHaze) {
+      return ColoredBox(
+        color: context.inkCanvas,
+        child: SizedBox.expand(child: child),
+      );
+    }
+    return LiquidAuroraBackdrop(child: child);
+  }
 }
 
 class GlassCard extends StatelessWidget {
@@ -46,32 +35,17 @@ class GlassCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(18),
     this.onTap,
     this.tint,
-    this.radius = 21,
+    this.radius = 24,
   });
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.isDarkMode;
-    final box = Container(
+    final box = LiquidGlassSurface(
+      radius: radius,
+      blur: 18,
+      material: LiquidGlassMaterial.tinted,
+      tintColor: tint,
       padding: padding,
-      decoration: BoxDecoration(
-        color: tint ?? context.inkCard,
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(
-          color: isDark
-              ? AppColors.darkBorder.withAlpha(190)
-              : AppColors.borderWarm.withAlpha(160),
-          width: 0.7,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: (isDark ? Colors.black : AppColors.warmShadow)
-                .withAlpha(isDark ? 35 : 10),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
       child: child,
     );
 

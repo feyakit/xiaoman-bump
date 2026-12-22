@@ -415,9 +415,12 @@ class _MainScaffoldState extends State<_MainScaffold> {
     final narrow = MediaQuery.sizeOf(context).width < 360;
     final isDark = context.isDarkMode;
 
+    final slotIndex = index < 2 ? index : index + 1;
+    final lensAlignX = -1.0 + (slotIndex * 0.5);
+
     return Scaffold(
       extendBody: true,
-      body: navigationShell,
+      body: LiquidAuroraBackdrop(child: navigationShell),
       bottomNavigationBar: SafeArea(
         top: false,
         child: Padding(
@@ -428,61 +431,103 @@ class _MainScaffoldState extends State<_MainScaffold> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 460),
               child: LiquidGlassSurface(
-                radius: 34,
-                blur: 24,
+                radius: 36,
+                blur: 28,
                 material: LiquidGlassMaterial.clear,
                 shadows: [
                   BoxShadow(
                     color: (isDark ? Colors.black : AppColors.warmShadow)
-                        .withAlpha(isDark ? 95 : 32),
-                    blurRadius: 26,
-                    offset: const Offset(0, 10),
+                        .withAlpha(isDark ? 105 : 40),
+                    blurRadius: 28,
+                    offset: const Offset(0, 12),
                   ),
                 ],
                 child: SizedBox(
-                  height: 68,
+                  height: 70,
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    child: Row(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 6, vertical: 6),
+                    child: Stack(
                       children: [
-                        for (int i = 0; i < 5; i++)
-                          if (i == 2)
-                            Padding(
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 4),
-                              child: Semantics(
-                                button: true,
-                                label: 'AI 孕期助手',
-                                child: SpringTap(
-                                  onTap: () => context.push('/ai-assistant'),
-                                  child: LiquidGlassSurface(
-                                    radius: 999,
-                                    blur: 10,
-                                    material: LiquidGlassMaterial.tinted,
-                                    tintColor: const Color(0xFF0E7C73),
-                                    shadows: [
-                                      BoxShadow(
-                                        color: const Color(0xFF0E7C73)
-                                            .withAlpha(isDark ? 95 : 72),
-                                        offset: const Offset(0, 5),
-                                        blurRadius: 14,
-                                      ),
-                                    ],
-                                    child: SizedBox(
-                                      height: narrow ? 46 : 50,
-                                      width: narrow ? 46 : 50,
-                                      child: const Icon(
-                                        CupertinoIcons.sparkles,
-                                        color: Colors.white,
-                                        size: 22,
+                        // Sliding translucent Liquid Glass droplet lens
+                        Positioned.fill(
+                          child: AnimatedAlign(
+                            duration: motion(context, 320),
+                            curve: Curves.easeOutCubic,
+                            alignment: Alignment(lensAlignX, 0),
+                            child: FractionallySizedBox(
+                              widthFactor: 0.2,
+                              heightFactor: 1,
+                              child: Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 2),
+                                child: LiquidGlassSurface(
+                                  radius: 26,
+                                  blur: 10,
+                                  enableBlur: false,
+                                  material: LiquidGlassMaterial.clear,
+                                  tintColor: isDark
+                                      ? const Color(0xFF43C5B6)
+                                      : Colors.white,
+                                  shadows: [
+                                    BoxShadow(
+                                      color: (isDark
+                                              ? Colors.black
+                                              : const Color(0xFF0B6E68))
+                                          .withAlpha(isDark ? 55 : 26),
+                                      blurRadius: 12,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ],
+                                  child: const SizedBox.expand(),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        Row(
+                          children: [
+                            for (int i = 0; i < 5; i++)
+                              if (i == 2)
+                                Expanded(
+                                  child: Center(
+                                    child: Semantics(
+                                      button: true,
+                                      label: 'AI 孕期助手',
+                                      child: SpringTap(
+                                        onTap: () =>
+                                            context.push('/ai-assistant'),
+                                        child: LiquidGlassSurface(
+                                          radius: 999,
+                                          blur: 14,
+                                          material: LiquidGlassMaterial.tinted,
+                                          tintColor: const Color(0xFF0E7C73),
+                                          shadows: [
+                                            BoxShadow(
+                                              color: const Color(0xFF0E7C73)
+                                                  .withAlpha(isDark ? 105 : 85),
+                                              offset: const Offset(0, 5),
+                                              blurRadius: 16,
+                                            ),
+                                          ],
+                                          child: SizedBox(
+                                            height: narrow ? 46 : 50,
+                                            width: narrow ? 46 : 50,
+                                            child: const Icon(
+                                              CupertinoIcons.sparkles,
+                                              color: Colors.white,
+                                              size: 22,
+                                            ),
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
-                              ),
-                            )
-                          else
-                            Expanded(child: _tab(i < 2 ? i : i - 1, index)),
+                                )
+                              else
+                                Expanded(child: _tab(i < 2 ? i : i - 1, index)),
+                          ],
+                        ),
                       ],
                     ),
                   ),
@@ -498,7 +543,6 @@ class _MainScaffoldState extends State<_MainScaffold> {
   Widget _tab(int i, int index) {
     final active = i == index;
     final (icon, selected, label) = _tabs[i];
-    final isDark = context.isDarkMode;
     final color = active ? context.inkPillBg : context.inkSecondary;
 
     return Semantics(
@@ -506,50 +550,27 @@ class _MainScaffoldState extends State<_MainScaffold> {
       button: true,
       child: SpringTap(
         onTap: () => widget.navigationShell.goBranch(i),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
-          child: AnimatedContainer(
-            duration: motion(context, 250),
-            curve: Curves.easeOutCubic,
-            decoration: BoxDecoration(
-              color: active
-                  ? (isDark
-                      ? Colors.white.withAlpha(24)
-                      : context.inkPillBg.withAlpha(22))
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(24),
-              border: active
-                  ? Border.all(
-                      color: isDark
-                          ? Colors.white.withAlpha(42)
-                          : Colors.white.withAlpha(190),
-                      width: 0.9,
-                    )
-                  : null,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            AnimatedScale(
+              duration: motion(context, 240),
+              scale: active ? 1.1 : 1,
+              curve: Curves.easeOutBack,
+              child: Icon(active ? selected : icon, size: 20, color: color),
             ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                AnimatedScale(
-                  duration: motion(context, 240),
-                  scale: active ? 1.06 : 1,
-                  curve: Curves.easeOutBack,
-                  child: Icon(active ? selected : icon, size: 20, color: color),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    color: color,
-                    fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                  ),
-                ),
-              ],
+            const SizedBox(height: 3),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11.5,
+                color: color,
+                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
