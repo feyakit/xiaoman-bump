@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import 'liquid_glass.dart';
 import 'motion_widgets.dart';
 
 class AmbientMeshBackground extends StatelessWidget {
@@ -492,48 +493,11 @@ class SoftSegmentedSwitch<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final index =
-        items.indexWhere((e) => e.$1 == selected).clamp(0, items.length - 1);
-    return Container(
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(
-            color: context.inkChip, borderRadius: BorderRadius.circular(17)),
-        child: Stack(children: [
-          Positioned.fill(
-              child: AnimatedAlign(
-                  duration: motion(context, 290),
-                  curve: Curves.easeOutCubic,
-                  alignment: Alignment(
-                      items.length < 2 ? 0 : 2 * index / (items.length - 1) - 1,
-                      0),
-                  child: FractionallySizedBox(
-                      widthFactor: 1 / items.length,
-                      heightFactor: 1,
-                      child: DecoratedBox(
-                          decoration: BoxDecoration(
-                              color: context.inkPillBg,
-                              borderRadius: BorderRadius.circular(14)))))),
-          Row(children: [
-            for (final item in items)
-              Expanded(
-                  child: Semantics(
-                      selected: item.$1 == selected,
-                      button: true,
-                      child: SpringTap(
-                          onTap: () => onChanged(item.$1),
-                          child: SizedBox(
-                              height: 42,
-                              child: Center(
-                                  child: Text(item.$2,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w600,
-                                          color: item.$1 == selected
-                                              ? context.inkPillFg
-                                              : context.inkSecondary)))))))
-          ])
-        ]));
+    return LiquidGlassTabs<T>(
+      items: items,
+      selected: selected,
+      onChanged: onChanged,
+      height: 40,
+    );
   }
 }

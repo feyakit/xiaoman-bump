@@ -8,6 +8,7 @@ import '../../core/services/app_state.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/bay.dart';
 import '../../core/widgets/bump_card.dart';
+import '../../core/widgets/liquid_glass.dart';
 import '../../core/widgets/motion_widgets.dart';
 import '../medicine/medicine.dart';
 import 'stage_guide.dart';
@@ -85,11 +86,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 640),
           child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(gutter, 18, gutter, 48),
+            padding: EdgeInsets.fromLTRB(gutter, 18, gutter, 112),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // 顶部极简报头
+                // 顶部极简报头 + 液态玻璃设置按钮
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
@@ -112,7 +113,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           Text(
                             displayDaysLeft == 0
                                 ? '已足月 · 随时准备迎接宝宝'
-                                : '距离见面还有 $displayDaysLeft 天 · 预产期 $dueText',
+                                : '还有 $displayDaysLeft 天见面 · 预产期 $dueText',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -123,17 +124,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    TextButton(
-                      onPressed: () => context.push('/settings'),
-                      child: const Text('设置'),
+                    const SizedBox(width: 10),
+                    LiquidGlassButton(
+                      label: '设置',
+                      height: 40,
+                      material: LiquidGlassMaterial.tinted,
+                      padding: const EdgeInsets.symmetric(horizontal: 15),
+                      onTap: () => context.push('/settings'),
                     ),
                   ],
                 ),
 
                 const SizedBox(height: 22),
 
-                // ① 阶段总览主卡（插画区只留 2 行大字，绝不压图；信息放在下方白底，呼吸感拉满）
+                // ① 阶段总览主卡（插画区叠加透明折射玻璃胶囊，绝不压图；下方纯白底保持高可读）
                 GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onHorizontalDragStart: (_) => _dragDx = 0,
@@ -148,16 +152,30 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     decoration: BoxDecoration(
                       color: context.inkCard,
                       borderRadius: BorderRadius.circular(28),
+                      border: Border.all(
+                        color: context.inkHairline.withAlpha(150),
+                        width: 0.7,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: (context.isDarkMode
+                                  ? Colors.black
+                                  : AppColors.warmShadow)
+                              .withAlpha(context.isDarkMode ? 45 : 14),
+                          blurRadius: 22,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Bay(
                           week: week,
-                          height: narrow ? 168 : 186,
+                          height: narrow ? 172 : 192,
                           child: Padding(
                             padding: EdgeInsets.fromLTRB(
-                                narrow ? 18 : 22, 22, 16, 0),
+                                narrow ? 18 : 22, 20, 16, 0),
                             child: Align(
                               alignment: Alignment.topLeft,
                               child: AnimatedSwitcher(
@@ -167,17 +185,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Text(
-                                      isCurrent
-                                          ? '${stage.name} · ${stage.subtitle}'
-                                          : '预览 · ${stage.name}',
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w600,
-                                        color: ink.withAlpha(210),
+                                    // Clear refractive glass pill over the Bay whale art
+                                    LiquidGlassSurface(
+                                      radius: 999,
+                                      blur: 14,
+                                      material: LiquidGlassMaterial.clear,
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 12, vertical: 5),
+                                      shadows: const [],
+                                      child: Text(
+                                        isCurrent
+                                            ? '${stage.name} · ${stage.subtitle}'
+                                            : '预览 · ${stage.name}',
+                                        style: TextStyle(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: ink,
+                                        ),
                                       ),
                                     ),
-                                    const SizedBox(height: 6),
+                                    const SizedBox(height: 10),
                                     SizedBox(
                                       width: narrow ? 145 : 185,
                                       child: FittedBox(
@@ -220,19 +247,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             ),
                           ),
                         ),
-                        // 下方纯白底：宝宝大小 + 三段进度条 + 轻巧周切换
+                        // 下方纯白底：宝宝大小（单行不折行）+ 三段进度条 + 液态玻璃周切换
                         Padding(
                           padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               if (week >= 4 && week <= 40) ...[
-                                Text(
-                                  '像${mark.sizeName}一样大  ·  ${mark.lengthText}  ·  ${mark.weightText}',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                    color: ink,
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    '像${mark.sizeName}  ·  ${mark.lengthText}  ·  ${mark.weightText}',
+                                    maxLines: 1,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                      color: ink,
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(height: 16),
@@ -241,8 +273,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               const SizedBox(height: 14),
                               Row(
                                 children: [
-                                  _WeekStepBtn(
+                                  LiquidGlassButton(
                                     icon: CupertinoIcons.chevron_left,
+                                    height: 40,
+                                    material: LiquidGlassMaterial.tinted,
+                                    semanticLabel: '上一周',
                                     onTap: week > 0
                                         ? () => _shiftWeek(-1, week, actual)
                                         : null,
@@ -255,18 +290,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                       textAlign: TextAlign.center,
                                       style: TextStyle(
                                         fontSize: 13,
+                                        fontWeight: FontWeight.w500,
                                         color: context.inkSecondary,
                                       ),
                                     ),
                                   ),
-                                  if (!isCurrent)
-                                    TextButton(
-                                      onPressed: () =>
+                                  if (!isCurrent) ...[
+                                    LiquidGlassButton(
+                                      label: '回本周',
+                                      height: 40,
+                                      material: LiquidGlassMaterial.tinted,
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 12),
+                                      onTap: () =>
                                           setState(() => _previewWeek = null),
-                                      child: const Text('回本周'),
                                     ),
-                                  _WeekStepBtn(
+                                    const SizedBox(width: 8),
+                                  ],
+                                  LiquidGlassButton(
                                     icon: CupertinoIcons.chevron_right,
+                                    height: 40,
+                                    material: LiquidGlassMaterial.tinted,
+                                    semanticLabel: '下一周',
                                     onTap: week < 42
                                         ? () => _shiftWeek(1, week, actual)
                                         : null,
@@ -399,7 +444,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
                 const SizedBox(height: 28),
 
-                // ④ 本周宝宝与贴心建议（宽敞阅读排版）
+                // ④ 本周宝宝与贴心建议（宽敞阅读排版 + 液态玻璃滑动透镜切换）
                 FadeSlideIn(
                   delayMs: 130,
                   child: GlassCard(
@@ -409,37 +454,30 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       children: [
                         Row(
                           children: [
-                            for (final (v, label) in [
-                              (false, '宝宝发育'),
-                              (true, '贴心建议'),
-                            ])
-                              SpringTap(
-                                onTap: () => setState(() => _showDadTip = v),
-                                child: Padding(
-                                  padding: const EdgeInsets.only(
-                                      right: 20, top: 2, bottom: 12),
-                                  child: Text(
-                                    label,
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w700,
-                                      color: forDad == v
-                                          ? ink
-                                          : context.inkMuted,
-                                    ),
-                                  ),
-                                ),
+                            Expanded(
+                              child: LiquidGlassTabs<bool>(
+                                height: 36,
+                                selected: forDad,
+                                items: const [
+                                  (false, '宝宝发育'),
+                                  (true, '贴心建议'),
+                                ],
+                                onChanged: (v) =>
+                                    setState(() => _showDadTip = v),
                               ),
-                            const Spacer(),
+                            ),
+                            const SizedBox(width: 12),
                             Text(
                               '第 $week 周',
                               style: TextStyle(
                                 fontSize: 12.5,
+                                fontWeight: FontWeight.w500,
                                 color: context.inkSecondary,
                               ),
                             ),
                           ],
                         ),
+                        const SizedBox(height: 16),
                         Text(
                           week < 4 || week > 40
                               ? stage.focusTip
@@ -457,21 +495,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
                 const SizedBox(height: 20),
 
-                // 底部轻量双胶囊（随手查饮食 / 问 AI）
+                // 底部液态玻璃双胶囊（统一 48px 行高，间距 12px）
                 Row(
                   children: [
                     Expanded(
-                      child: _QuickCapsule(
+                      child: LiquidGlassButton(
                         icon: Icons.local_dining_rounded,
                         label: '能不能吃',
+                        height: 48,
+                        expand: true,
+                        material: LiquidGlassMaterial.tinted,
                         onTap: () => context.push('/food-guide'),
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: _QuickCapsule(
+                      child: LiquidGlassButton(
                         icon: CupertinoIcons.sparkles,
                         label: '问问 AI',
+                        height: 48,
+                        expand: true,
+                        material: LiquidGlassMaterial.tinted,
+                        tintColor: AppColors.inkPill,
+                        foregroundColor: Colors.white,
                         onTap: () => context.push('/ai-assistant'),
                       ),
                     ),
@@ -482,25 +528,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _WeekStepBtn extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback? onTap;
-  const _WeekStepBtn({required this.icon, this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return IconButton(
-      onPressed: onTap,
-      visualDensity: VisualDensity.compact,
-      style: IconButton.styleFrom(
-        backgroundColor: context.inkChip,
-        foregroundColor: context.inkPrimary,
-      ),
-      icon: Icon(icon, size: 15),
     );
   }
 }
@@ -633,53 +660,6 @@ class _ActionRow extends StatelessWidget {
               CupertinoIcons.chevron_right,
               size: 14,
               color: context.inkMuted,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _QuickCapsule extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  const _QuickCapsule({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return SpringTap(
-      onTap: onTap,
-      child: Container(
-        height: 48,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(
-          color: context.inkCard,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: context.inkHairline, width: 0.8),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 17, color: context.inkPrimary),
-            const SizedBox(width: 7),
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: context.inkPrimary,
-                ),
-              ),
             ),
           ],
         ),

@@ -105,7 +105,7 @@ class _CheckupsState extends ConsumerState<CheckupsScreen> {
             child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 650),
                 child: ListView(
-                    padding: const EdgeInsets.fromLTRB(18, 16, 18, 28),
+                    padding: const EdgeInsets.fromLTRB(18, 16, 18, 112),
                     children: [
                       PageHeading('产检日程', '已完成 $done / ${s.checkups.length} 项',
                           action: IconButton.filled(

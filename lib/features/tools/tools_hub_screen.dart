@@ -56,7 +56,7 @@ class _ToolsHubScreenState extends ConsumerState<ToolsHubScreen> {
       body: AmbientMeshBackground(
         child: SafeArea(
           child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 24),
+            padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 112),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

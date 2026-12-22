@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'core/services/app_state.dart';
 import 'core/services/app_update_service.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/liquid_glass.dart';
 import 'core/widgets/motion_widgets.dart';
 import 'core/widgets/update_dialog.dart';
 import 'features/ai_assistant/ai_assistant_screen.dart';
@@ -411,91 +412,146 @@ class _MainScaffoldState extends State<_MainScaffold> {
   Widget build(BuildContext context) {
     final navigationShell = widget.navigationShell;
     final index = navigationShell.currentIndex;
+    final narrow = MediaQuery.sizeOf(context).width < 360;
+    final isDark = context.isDarkMode;
+
     return Scaffold(
-        body: navigationShell,
-        bottomNavigationBar: DecoratedBox(
-            decoration: BoxDecoration(
-                color: context.inkCard,
-                border: Border(top: BorderSide(color: context.inkHairline))),
-            child: SafeArea(
-                top: false,
+      extendBody: true,
+      body: navigationShell,
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+              narrow ? 12 : 18, 0, narrow ? 12 : 18, 12),
+          child: Center(
+            heightFactor: 1,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 460),
+              child: LiquidGlassSurface(
+                radius: 34,
+                blur: 24,
+                material: LiquidGlassMaterial.clear,
+                shadows: [
+                  BoxShadow(
+                    color: (isDark ? Colors.black : AppColors.warmShadow)
+                        .withAlpha(isDark ? 95 : 32),
+                    blurRadius: 26,
+                    offset: const Offset(0, 10),
+                  ),
+                ],
                 child: SizedBox(
-                    height: 74,
-                    child: Row(children: [
-                      for (int i = 0; i < 5; i++)
-                        if (i == 2)
-                          Expanded(
-                              child: Center(
-                                  child: Semantics(
-                                      button: true,
-                                      label: 'AI 孕期助手',
-                                      child: SpringTap(
-                                          onTap: () =>
-                                              context.push('/ai-assistant'),
-                                          child: Container(
-                                              height: 51,
-                                              width: 51,
-                                              decoration: BoxDecoration(
-                                                  gradient:
-                                                      const LinearGradient(
-                                                          colors: [
-                                                        Color(0xff29a798),
-                                                        Color(0xff075c64)
-                                                      ],
-                                                          begin:
-                                                              Alignment.topLeft,
-                                                          end: Alignment
-                                                              .bottomRight),
-                                                  shape: BoxShape.circle,
-                                                  boxShadow: [
-                                                    BoxShadow(
-                                                        color: AppColors
-                                                            .sageGreen
-                                                            .withAlpha(60),
-                                                        offset:
-                                                            const Offset(0, 5),
-                                                        blurRadius: 12)
-                                                  ]),
-                                              child: const Icon(
-                                                  CupertinoIcons.sparkles,
-                                                  color: Colors.white,
-                                                  size: 25))))))
-                        else
-                          Expanded(child: _tab(i < 2 ? i : i - 1, index))
-                    ])))));
+                  height: 68,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: Row(
+                      children: [
+                        for (int i = 0; i < 5; i++)
+                          if (i == 2)
+                            Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 4),
+                              child: Semantics(
+                                button: true,
+                                label: 'AI 孕期助手',
+                                child: SpringTap(
+                                  onTap: () => context.push('/ai-assistant'),
+                                  child: LiquidGlassSurface(
+                                    radius: 999,
+                                    blur: 10,
+                                    material: LiquidGlassMaterial.tinted,
+                                    tintColor: const Color(0xFF0E7C73),
+                                    shadows: [
+                                      BoxShadow(
+                                        color: const Color(0xFF0E7C73)
+                                            .withAlpha(isDark ? 95 : 72),
+                                        offset: const Offset(0, 5),
+                                        blurRadius: 14,
+                                      ),
+                                    ],
+                                    child: SizedBox(
+                                      height: narrow ? 46 : 50,
+                                      width: narrow ? 46 : 50,
+                                      child: const Icon(
+                                        CupertinoIcons.sparkles,
+                                        color: Colors.white,
+                                        size: 22,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            )
+                          else
+                            Expanded(child: _tab(i < 2 ? i : i - 1, index)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _tab(int i, int index) {
     final active = i == index;
     final (icon, selected, label) = _tabs[i];
+    final isDark = context.isDarkMode;
     final color = active ? context.inkPillBg : context.inkSecondary;
+
     return Semantics(
-        selected: active,
-        button: true,
-        child: SpringTap(
-            onTap: () => widget.navigationShell.goBranch(i),
-            child:
-                Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              AnimatedContainer(
+      selected: active,
+      button: true,
+      child: SpringTap(
+        onTap: () => widget.navigationShell.goBranch(i),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+          child: AnimatedContainer(
+            duration: motion(context, 250),
+            curve: Curves.easeOutCubic,
+            decoration: BoxDecoration(
+              color: active
+                  ? (isDark
+                      ? Colors.white.withAlpha(24)
+                      : context.inkPillBg.withAlpha(22))
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(24),
+              border: active
+                  ? Border.all(
+                      color: isDark
+                          ? Colors.white.withAlpha(42)
+                          : Colors.white.withAlpha(190),
+                      width: 0.9,
+                    )
+                  : null,
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                AnimatedScale(
                   duration: motion(context, 240),
-                  curve: Curves.easeOutCubic,
-                  width: active ? 54 : 34,
-                  height: 31,
-                  decoration: BoxDecoration(
-                      color: active ? context.inkChip : Colors.transparent,
-                      borderRadius: BorderRadius.circular(16)),
-                  child: AnimatedScale(
-                      duration: motion(context, 240),
-                      scale: active ? 1.05 : 1,
-                      curve: Curves.easeOutBack,
-                      child: Icon(active ? selected : icon,
-                          size: 21, color: color))),
-              const SizedBox(height: 3),
-              Text(label,
+                  scale: active ? 1.06 : 1,
+                  curve: Curves.easeOutBack,
+                  child: Icon(active ? selected : icon, size: 20, color: color),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                      fontSize: 12,
-                      color: color,
-                      fontWeight: active ? FontWeight.w700 : FontWeight.w500))
-            ])));
+                    fontSize: 11.5,
+                    color: color,
+                    fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
