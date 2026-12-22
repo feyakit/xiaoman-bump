@@ -87,9 +87,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 640),
-          child: ListView(
+          child: SingleChildScrollView(
             padding: EdgeInsets.fromLTRB(gutter, 14, gutter, 36),
-            children: [
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
               // 顶部极简报头（仅保留单一设置入口，去掉多余工具按钮）
               PageHeading(
                 '${_greeting(now.hour)}，${cfg.nickname}',
@@ -533,6 +535,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ],
               ),
             ],
+            ),
           ),
         ),
       ),
