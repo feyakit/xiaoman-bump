@@ -63,10 +63,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     // 用药今日汇总
     final todayDoses = s.medicine.on(now);
-    final takenDoses = todayDoses
-        .where((d) => s.medicine.stateOf(d) == DoseState.taken)
-        .length;
-    final pendingDoses = todayDoses.length - takenDoses;
+    final takenDoses =
+        todayDoses.where((d) => d.log?.status == DoseState.taken).length;
+    final pendingDoses = todayDoses.where((d) => d.pending).length;
 
     int? daysUntilCheckup;
     if (nextCheckup?.scheduledDate != null) {
