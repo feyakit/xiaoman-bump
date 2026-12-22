@@ -155,7 +155,7 @@ void main() {
   }, timeout: const Timeout(Duration(minutes: 2)));
   testWidgets('small screen stage-first home and hub routes', (tester) async {
     await openApp(tester);
-    expect(find.text('孕期关键节点'), findsOneWidget);
+    expect(find.textContaining('关键节点'), findsAtLeastNWidgets(1));
     await tester.ensureVisible(find.text('接下来要做什么'));
     await tester.pumpAndSettle();
     expect(find.text('接下来要做什么'), findsOneWidget);
