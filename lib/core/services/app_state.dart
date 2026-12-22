@@ -49,6 +49,23 @@ class BumpAppState {
     this.todayDateKey = '',
   });
 
+  /// Most recent overdue uncompleted checkup within the last 21 days so missed
+  /// visits aren't silently hidden, while old pre-onboarding items don't spam.
+  CheckupItem? get overdueCheckup {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final cutoff = today.subtract(const Duration(days: 21));
+    final overdue = checkups
+        .where((e) =>
+            !e.isCompleted &&
+            e.scheduledDate != null &&
+            e.scheduledDate!.isBefore(today) &&
+            !e.scheduledDate!.isBefore(cutoff))
+        .toList()
+      ..sort((a, b) => b.scheduledDate!.compareTo(a.scheduledDate!));
+    return overdue.firstOrNull;
+  }
+
   CheckupItem? get upcoming {
     final today = DateTime.now();
     final pending = checkups
@@ -63,6 +80,9 @@ class BumpAppState {
           .compareTo(b.scheduledDate ?? config.dueDate));
     return pending.firstOrNull;
   }
+
+  /// Prioritizes a recently overdue uncompleted checkup; otherwise the next upcoming visit.
+  CheckupItem? get actionCheckup => overdueCheckup ?? upcoming;
 
   BumpAppState copyWith({
     Map<String, dynamic>? personal,
@@ -134,7 +154,7 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
         state = BumpAppState(
           loaded: true,
           config: initialConfig,
-          checkups: _buildDefaultCheckups(initialConfig.lmpDate),
+          checkups: _buildDefaultCheckups(initialConfig.effectiveLmpDate),
           checklist: _buildDefaultChecklist(),
           todayHabits: _defaultHabits(),
           todayDateKey: todayKey,
@@ -353,8 +373,38 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
   }
 
   Future<void> updateConfig(PregnancyConfig config) async {
-    state = state.copyWith(config: config);
+    final oldLmp = state.config.effectiveLmpDate;
+    final newLmp = config.effectiveLmpDate;
+    List<CheckupItem>? syncedCheckups;
+    if (oldLmp != newLmp && state.checkups.isNotEmpty) {
+      syncedCheckups = state.checkups.map((item) {
+        if (item.isCompleted || item.scheduledDate == null) return item;
+        final oldExpected = DateTime(
+          oldLmp.year,
+          oldLmp.month,
+          oldLmp.day + item.weekNumber * 7,
+        );
+        final sameAsDefault = item.scheduledDate!.year == oldExpected.year &&
+            item.scheduledDate!.month == oldExpected.month &&
+            item.scheduledDate!.day == oldExpected.day;
+        if (!sameAsDefault) return item;
+        return item.copyWith(
+          scheduledDate: DateTime(
+            newLmp.year,
+            newLmp.month,
+            newLmp.day + item.weekNumber * 7,
+          ),
+        );
+      }).toList();
+    }
+    state = state.copyWith(
+      config: config,
+      checkups: syncedCheckups,
+    );
     await _persist();
+    if (syncedCheckups != null) {
+      await scheduleVisits();
+    }
   }
 
   Future<void> toggleHabit(String key) async {

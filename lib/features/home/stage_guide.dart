@@ -1,3 +1,5 @@
+import '../../core/models/models.dart';
+
 class PregnancyStageInfo {
   final int index; // 0: 孕早期, 1: 孕中期, 2: 孕晚期, 3: 临产冲刺
   final String name;
@@ -18,11 +20,13 @@ class KeyMilestone {
   final String title;
   final int week;
   final String brief;
+  final List<String> keywords;
 
   const KeyMilestone({
     required this.title,
     required this.week,
     required this.brief,
+    required this.keywords,
   });
 }
 
@@ -31,14 +35,50 @@ enum MilestoneStatus { done, current, upcoming }
 class StageGuide {
   StageGuide._();
 
+  /// 7 key milestones aligned with [PregnancyData.defaultCheckupTemplates].
   static const List<KeyMilestone> milestones = [
-    KeyMilestone(title: '早孕胎心', week: 7, brief: 'B 超确认宫内妊娠与胎心胎芽'),
-    KeyMilestone(title: 'NT 建档', week: 12, brief: '颈项透明层筛查与医院建档'),
-    KeyMilestone(title: '唐筛/无创', week: 16, brief: '染色体风险筛查与中期评估'),
-    KeyMilestone(title: '大排畸', week: 22, brief: '系统超声全面排查宝宝结构'),
-    KeyMilestone(title: '糖耐筛查', week: 26, brief: '75g OGTT 妊娠期糖尿病筛查'),
-    KeyMilestone(title: '胎心监护', week: 34, brief: '开始定期胎心监护与胎位复查'),
-    KeyMilestone(title: '足月待产', week: 37, brief: '宝宝已足月，备齐待产包随时迎新'),
+    KeyMilestone(
+      title: '早孕胎心',
+      week: 7,
+      brief: 'B 超确认宫内妊娠与胎心胎芽',
+      keywords: ['胎心胎芽', '早孕'],
+    ),
+    KeyMilestone(
+      title: 'NT 建档',
+      week: 12,
+      brief: '颈项透明层筛查与医院建档',
+      keywords: ['NT', '建档'],
+    ),
+    KeyMilestone(
+      title: '唐筛/无创',
+      week: 16,
+      brief: '染色体风险筛查与中期评估',
+      keywords: ['唐筛', '无创', 'NIPT'],
+    ),
+    KeyMilestone(
+      title: '大排畸',
+      week: 24,
+      brief: '四维系统超声全面排查宝宝结构',
+      keywords: ['大排畸'],
+    ),
+    KeyMilestone(
+      title: '糖耐筛查',
+      week: 25,
+      brief: '75g OGTT 妊娠期糖尿病筛查',
+      keywords: ['糖耐', 'OGTT'],
+    ),
+    KeyMilestone(
+      title: '胎心监护',
+      week: 32,
+      brief: '开始定期胎心监护与胎位复查',
+      keywords: ['胎心监护'],
+    ),
+    KeyMilestone(
+      title: '足月评估',
+      week: 38,
+      brief: '足月 B 超估重与待产评估，备齐待产包',
+      keywords: ['足月'],
+    ),
   ];
 
   static PregnancyStageInfo stageForWeek(int week) {
@@ -78,38 +118,100 @@ class StageGuide {
     );
   }
 
-  /// Returns status for each milestone relative to [week].
-  static MilestoneStatus statusFor(KeyMilestone m, int week) {
-    if (week > m.week + 1) return MilestoneStatus.done;
-    if (week >= m.week - 1 && week <= m.week + 1) {
+  /// Match a key milestone to the user's real [CheckupItem], if present.
+  static CheckupItem? matchCheckup(
+    KeyMilestone m,
+    List<CheckupItem> checkups,
+  ) {
+    for (final c in checkups) {
+      if (m.keywords.any((k) => c.title.contains(k))) {
+        return c;
+      }
+    }
+    for (final c in checkups) {
+      if ((c.weekNumber - m.week).abs() <= 1) {
+        return c;
+      }
+    }
+    return null;
+  }
+
+  /// Real-time status linked with actual checkup completion state.
+  static MilestoneStatus statusFor(
+    KeyMilestone m,
+    int week, {
+    List<CheckupItem> checkups = const [],
+  }) {
+    final linked = matchCheckup(m, checkups);
+    if (linked != null && linked.isCompleted) {
+      return MilestoneStatus.done;
+    }
+    final targetWeek = linked?.weekNumber ?? m.week;
+    // If checkup is uncompleted and past due by > 3 weeks, treat older milestones
+    // from before onboarding as done so users joining mid-pregnancy aren't stuck at week 7.
+    if (week > targetWeek + 3) {
+      return MilestoneStatus.done;
+    }
+    if (week >= targetWeek - 2) {
       return MilestoneStatus.current;
     }
     return MilestoneStatus.upcoming;
   }
 
-  /// Next upcoming or current milestone to highlight.
-  static KeyMilestone? nextMilestone(int week) {
+  /// Number of completed/passed milestones.
+  static int completedCount(
+    int week, {
+    List<CheckupItem> checkups = const [],
+  }) {
+    return milestones
+        .where((m) => statusFor(m, week, checkups: checkups) == MilestoneStatus.done)
+        .length;
+  }
+
+  /// Next uncompleted/upcoming milestone to focus on.
+  static KeyMilestone? nextMilestone(
+    int week, {
+    List<CheckupItem> checkups = const [],
+  }) {
     for (final m in milestones) {
-      if (week <= m.week + 1) return m;
+      if (statusFor(m, week, checkups: checkups) != MilestoneStatus.done) {
+        return m;
+      }
     }
     return null;
   }
 
-  /// One-line plain Chinese summary telling the user where they are and what's next.
-  static String summaryLine(int week) {
-    final next = nextMilestone(week);
+  /// True when [m] is within 2 weeks or currently due (so Home should surface the focus card).
+  static bool isApproaching(
+    KeyMilestone m,
+    int week, {
+    List<CheckupItem> checkups = const [],
+  }) {
+    return statusFor(m, week, checkups: checkups) == MilestoneStatus.current;
+  }
+
+  /// One-line plain Chinese summary linked with real checkup completion.
+  static String summaryLine(
+    int week, {
+    List<CheckupItem> checkups = const [],
+  }) {
+    final next = nextMilestone(week, checkups: checkups);
     if (next == null) {
       return '你已走完所有孕期关键里程碑，随时安心迎接宝宝到来。';
     }
-    final diff = next.week - week;
-    if (diff <= 0) {
-      return '当前正处于「${next.title}」关键节点（${next.brief}）。';
+    final linked = matchCheckup(next, checkups);
+    final targetWeek = linked?.weekNumber ?? next.week;
+    final diff = targetWeek - week;
+    if (diff < 0) {
+      return '「${next.title}」已到检查窗口（${next.brief}），如已完成记得点击打卡。';
     }
-    final passedCount =
-        milestones.where((m) => statusFor(m, week) == MilestoneStatus.done).length;
+    if (diff == 0) {
+      return '本周正是「${next.title}」关键节点（${next.brief}）。';
+    }
+    final passedCount = completedCount(week, checkups: checkups);
     if (passedCount == 0) {
-      return '距离第一个关键节点「${next.title}（孕${next.week}周）」还有约 $diff 周。';
+      return '距离第一个关键节点「${next.title}（孕 $targetWeek 周）」还有约 $diff 周。';
     }
-    return '已顺利通过前 $passedCount 个阶段节点，下一关键节点是约 $diff 周后的「${next.title}」。';
+    return '已完成 $passedCount/${milestones.length} 站，下一关键节点是约 $diff 周后的「${next.title}」。';
   }
 }
