@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 class AppColors {
   AppColors._();
 
-  static const Color ember = Color(0xFFD55843); // "you are here" signal
-  static const Color inkPill = Color(0xFF086E68); // primary action & active tab
+  static const Color ember = Color(0xFFA75536); // "you are here" signal
+  static const Color inkPill = Color(0xFF195344); // primary action & active tab
   static const Color tick = Color(0xFFA9C9C6);
   static const Color tickRead = Color(0xFFFFAB87);
 
@@ -12,18 +12,18 @@ class AppColors {
   static const Color orbSky = Color(0xFFCBE9F2); // haze-mist
   static const Color orbPeach = Color(0xFFCCECE4); // haze-mint
 
-  static const Color bgCream = Color(0xFFF3F8F7); // canvas
+  static const Color bgCream = Color(0xFFFBF9F5); // canvas
   static const Color cardWhite = Color(0xFFFFFFFF); // card
-  static const Color borderWarm = Color(0xFFDDEBE8); // hairline
-  static const Color surfaceTint = Color(0xFFE6F1EF); // chip / track
+  static const Color borderWarm = Color(0xFFE5E5DB); // hairline
+  static const Color surfaceTint = Color(0xFFEAF0E7); // chip / track
   static const Color peachSoft = Color(0xFFFDE3D7);
   static const Color peachTint = Color(0xFFFFF1E9);
   static const Color warmShadow = Color(0xFF164C50);
 
-  static const Color textPrimary = Color(0xFF173C44); // ink
-  static const Color textBody = Color(0xFF2B4951); // text
-  static const Color textSecondary = Color(0xFF516D72); // secondary
-  static const Color textMuted = Color(0xFF657E81); // tertiary
+  static const Color textPrimary = Color(0xFF153F3B); // ink
+  static const Color textBody = Color(0xFF2C4942); // text
+  static const Color textSecondary = Color(0xFF516760); // secondary
+  static const Color textMuted = Color(0xFF63746E); // tertiary
 
   static const Color darkBg = Color(0xFF091C27);
   static const Color darkCard = Color(0xFF112C37);

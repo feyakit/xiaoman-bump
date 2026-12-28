@@ -1,7 +1,7 @@
 name: xiaoman_bump
 description: 小满孕记 — 极简、温暖陪伴的个人与家庭孕期跟踪 App (Android & iOS)
 publish_to: 'none'
-version: 5.3.1+50301
+version: 6.0.0+60000
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -56,3 +56,5 @@ flutter_launcher_icons:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/tide/bay.webp

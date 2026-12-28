@@ -156,9 +156,9 @@ void main() {
   testWidgets('small screen stage-first home and hub routes', (tester) async {
     await openApp(tester);
     expect(find.textContaining('关键节点'), findsAtLeastNWidgets(1));
-    await tester.ensureVisible(find.text('接下来要做什么'));
+    await tester.ensureVisible(find.text('今日安排'));
     await tester.pumpAndSettle();
-    expect(find.text('接下来要做什么'), findsOneWidget);
+    expect(find.text('今日安排'), findsOneWidget);
     await tester.tap(find.text('我的'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('陪伴手册与就诊资料'));

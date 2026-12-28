@@ -25,7 +25,8 @@ String _status(DoseLog e) => switch (e.status) {
     };
 
 class MedicineScreen extends ConsumerStatefulWidget {
-  const MedicineScreen({super.key});
+  final DateTime? initialDay;
+  const MedicineScreen({super.key, this.initialDay});
   @override
   ConsumerState<MedicineScreen> createState() => _MedicineState();
 }
@@ -67,6 +68,7 @@ class _MedicineState extends ConsumerState<MedicineScreen> {
   @override
   void initState() {
     super.initState();
+    selected = widget.initialDay;
     Reminders.open.addListener(handleAction);
     handleAction();
     ticker = Timer.periodic(const Duration(seconds: 30), (_) {

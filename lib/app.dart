@@ -10,8 +10,8 @@ import 'package:go_router/go_router.dart';
 import 'core/services/app_state.dart';
 import 'core/services/app_update_service.dart';
 import 'core/theme/app_theme.dart';
-import 'core/widgets/liquid_glass.dart';
-import 'core/widgets/motion_widgets.dart';
+import 'features/archive/archive_screen.dart';
+import 'features/schedule/schedule_screen.dart';
 import 'core/widgets/update_dialog.dart';
 import 'features/ai_assistant/ai_assistant_screen.dart';
 import 'features/checklist/checklist_and_diary_screen.dart';
@@ -138,6 +138,9 @@ class _XiaoManAppState extends ConsumerState<XiaoManApp> {
                 ),
               ],
             ),
+            StatefulShellBranch(routes: [
+              GoRoute(path: '/schedule', builder: (_, __) => const ScheduleScreen()),
+            ]),
             StatefulShellBranch(
               routes: [
                 GoRoute(
@@ -149,8 +152,8 @@ class _XiaoManAppState extends ConsumerState<XiaoManApp> {
             StatefulShellBranch(
               routes: [
                 GoRoute(
-                  path: '/checkups',
-                  builder: (_, __) => const CheckupsScreen(),
+                  path: '/archive',
+                  builder: (_, __) => const ArchiveScreen(),
                 ),
               ],
             ),
@@ -190,6 +193,10 @@ class _XiaoManAppState extends ConsumerState<XiaoManApp> {
               HealthMetricsScreen(add: state.uri.queryParameters['add'])),
         ),
         GoRoute(
+          path: '/checkups',
+          builder: (ctx, __) => Scaffold(appBar: AppBar(title: const Text('产检计划'), leading: BackButton(onPressed: () => ctx.canPop() ? ctx.pop() : ctx.go('/schedule'))), body: const CheckupsScreen()),
+        ),
+        GoRoute(
           path: '/checkups/:id',
           pageBuilder: (_, state) => _smoothPage(
             state,
@@ -206,7 +213,7 @@ class _XiaoManAppState extends ConsumerState<XiaoManApp> {
         GoRoute(
             path: '/medicine',
             pageBuilder: (_, state) =>
-                _smoothPage(state, const MedicineScreen())),
+                _smoothPage(state, MedicineScreen(initialDay: DateTime.tryParse(state.uri.queryParameters['day'] ?? '')))),
         GoRoute(
           path: '/food-guide',
           pageBuilder: (_, state) =>
@@ -383,9 +390,10 @@ class _MainScaffold extends StatefulWidget {
 
 class _MainScaffoldState extends State<_MainScaffold> {
   static const _tabs = [
-    (CupertinoIcons.sun_max, CupertinoIcons.sun_max_fill, '孕期'),
+    (CupertinoIcons.house, CupertinoIcons.house_fill, '首页'),
+    (CupertinoIcons.calendar, CupertinoIcons.calendar_today, '日程'),
     (CupertinoIcons.waveform_path_ecg, CupertinoIcons.waveform_path_ecg, '记录'),
-    (CupertinoIcons.calendar, CupertinoIcons.calendar_today, '产检'),
+    (CupertinoIcons.folder, CupertinoIcons.folder_fill, '档案'),
     (CupertinoIcons.person, CupertinoIcons.person_fill, '我的'),
   ];
 
@@ -412,166 +420,27 @@ class _MainScaffoldState extends State<_MainScaffold> {
   Widget build(BuildContext context) {
     final navigationShell = widget.navigationShell;
     final index = navigationShell.currentIndex;
-    final narrow = MediaQuery.sizeOf(context).width < 360;
-    final isDark = context.isDarkMode;
-
-    final slotIndex = index < 2 ? index : index + 1;
-    final lensAlignX = -1.0 + (slotIndex * 0.5);
-
     return Scaffold(
-      extendBody: true,
-      body: LiquidAuroraBackdrop(child: navigationShell),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-              narrow ? 12 : 18, 0, narrow ? 12 : 18, 12),
-          child: Center(
-            heightFactor: 1,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 460),
-              child: LiquidGlassSurface(
-                radius: 36,
-                blur: 28,
-                material: LiquidGlassMaterial.clear,
-                shadows: [
-                  BoxShadow(
-                    color: (isDark ? Colors.black : AppColors.warmShadow)
-                        .withAlpha(isDark ? 105 : 40),
-                    blurRadius: 28,
-                    offset: const Offset(0, 12),
-                  ),
-                ],
-                child: SizedBox(
-                  height: 70,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 6, vertical: 6),
-                    child: Stack(
-                      children: [
-                        // Sliding translucent Liquid Glass droplet lens
-                        Positioned.fill(
-                          child: AnimatedAlign(
-                            duration: motion(context, 320),
-                            curve: Curves.easeOutCubic,
-                            alignment: Alignment(lensAlignX, 0),
-                            child: FractionallySizedBox(
-                              widthFactor: 0.2,
-                              heightFactor: 1,
-                              child: Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 2),
-                                child: LiquidGlassSurface(
-                                  radius: 26,
-                                  blur: 10,
-                                  enableBlur: false,
-                                  material: LiquidGlassMaterial.clear,
-                                  tintColor: isDark
-                                      ? const Color(0xFF43C5B6)
-                                      : Colors.white,
-                                  shadows: [
-                                    BoxShadow(
-                                      color: (isDark
-                                              ? Colors.black
-                                              : const Color(0xFF0B6E68))
-                                          .withAlpha(isDark ? 55 : 26),
-                                      blurRadius: 12,
-                                      offset: const Offset(0, 3),
-                                    ),
-                                  ],
-                                  child: const SizedBox.expand(),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        Row(
-                          children: [
-                            for (int i = 0; i < 5; i++)
-                              if (i == 2)
-                                Expanded(
-                                  child: Center(
-                                    child: Semantics(
-                                      button: true,
-                                      label: 'AI 孕期助手',
-                                      child: SpringTap(
-                                        onTap: () =>
-                                            context.push('/ai-assistant'),
-                                        child: LiquidGlassSurface(
-                                          radius: 999,
-                                          blur: 14,
-                                          material: LiquidGlassMaterial.tinted,
-                                          tintColor: const Color(0xFF0E7C73),
-                                          shadows: [
-                                            BoxShadow(
-                                              color: const Color(0xFF0E7C73)
-                                                  .withAlpha(isDark ? 105 : 85),
-                                              offset: const Offset(0, 5),
-                                              blurRadius: 16,
-                                            ),
-                                          ],
-                                          child: SizedBox(
-                                            height: narrow ? 46 : 50,
-                                            width: narrow ? 46 : 50,
-                                            child: const Icon(
-                                              CupertinoIcons.sparkles,
-                                              color: Colors.white,
-                                              size: 22,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                )
-                              else
-                                Expanded(child: _tab(i < 2 ? i : i - 1, index)),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+      body: navigationShell,
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(border: Border(top: BorderSide(color: context.inkHairline))),
+        child: SafeArea(top: false, child: Row(children: [
+          for (var i = 0; i < _tabs.length; i++)
+            Expanded(child: Semantics(
+              selected: index == i, button: true,
+              child: InkWell(onTap: () => navigationShell.goBranch(i),
+                child: Padding(padding: const EdgeInsets.symmetric(vertical: 9),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(index == i ? _tabs[i].$2 : _tabs[i].$1, size: 22,
+                      color: index == i ? context.inkPillBg : context.inkMuted),
+                    const SizedBox(height: 4),
+                    Text(_tabs[i].$3, style: TextStyle(fontSize: 12,
+                      fontWeight: index == i ? FontWeight.w600 : FontWeight.normal,
+                      color: index == i ? context.inkPillBg : context.inkSecondary)),
+                  ])),
               ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _tab(int i, int index) {
-    final active = i == index;
-    final (icon, selected, label) = _tabs[i];
-    final color = active ? context.inkPillBg : context.inkSecondary;
-
-    return Semantics(
-      selected: active,
-      button: true,
-      child: SpringTap(
-        onTap: () => widget.navigationShell.goBranch(i),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            AnimatedScale(
-              duration: motion(context, 240),
-              scale: active ? 1.1 : 1,
-              curve: Curves.easeOutBack,
-              child: Icon(active ? selected : icon, size: 20, color: color),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11.5,
-                color: color,
-                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
+            )),
+        ])),
       ),
     );
   }

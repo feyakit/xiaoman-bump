@@ -30,7 +30,7 @@ class KeyMilestone {
   });
 }
 
-enum MilestoneStatus { done, current, upcoming }
+enum MilestoneStatus { done, current, upcoming, unconfirmed }
 
 class StageGuide {
   StageGuide._();
@@ -123,17 +123,11 @@ class StageGuide {
     KeyMilestone m,
     List<CheckupItem> checkups,
   ) {
-    for (final c in checkups) {
-      if (m.keywords.any((k) => c.title.contains(k))) {
-        return c;
-      }
-    }
-    for (final c in checkups) {
-      if ((c.weekNumber - m.week).abs() <= 1) {
-        return c;
-      }
-    }
-    return null;
+    final candidates = checkups.where((c) => m.keywords.any(
+        (k) => c.title.toUpperCase().contains(k.toUpperCase()))).toList();
+    final exact = candidates.where((c) => c.weekNumber == m.week).toList();
+    if (exact.length == 1) return exact.single;
+    return candidates.length == 1 ? candidates.single : null;
   }
 
   /// Real-time status linked with actual checkup completion state.
@@ -147,18 +141,15 @@ class StageGuide {
       return MilestoneStatus.done;
     }
     final targetWeek = linked?.weekNumber ?? m.week;
-    // If checkup is uncompleted and past due by > 3 weeks, treat older milestones
-    // from before onboarding as done so users joining mid-pregnancy aren't stuck at week 7.
-    if (week > targetWeek + 3) {
-      return MilestoneStatus.done;
-    }
+    // Older entries leave the focus queue without implying completion.
+    if (week > targetWeek + 3) return MilestoneStatus.unconfirmed;
     if (week >= targetWeek - 2) {
       return MilestoneStatus.current;
     }
     return MilestoneStatus.upcoming;
   }
 
-  /// Number of completed/passed milestones.
+  /// Number of confirmed milestones.
   static int completedCount(
     int week, {
     List<CheckupItem> checkups = const [],
@@ -174,7 +165,8 @@ class StageGuide {
     List<CheckupItem> checkups = const [],
   }) {
     for (final m in milestones) {
-      if (statusFor(m, week, checkups: checkups) != MilestoneStatus.done) {
+      final status = statusFor(m, week, checkups: checkups);
+      if (status == MilestoneStatus.current || status == MilestoneStatus.upcoming) {
         return m;
       }
     }
@@ -197,7 +189,7 @@ class StageGuide {
   }) {
     final next = nextMilestone(week, checkups: checkups);
     if (next == null) {
-      return '你已走完所有孕期关键里程碑，随时安心迎接宝宝到来。';
+      return '暂无下一节点，请核对产检记录。';
     }
     final linked = matchCheckup(next, checkups);
     final targetWeek = linked?.weekNumber ?? next.week;
@@ -210,7 +202,7 @@ class StageGuide {
     }
     final passedCount = completedCount(week, checkups: checkups);
     if (passedCount == 0) {
-      return '距离第一个关键节点「${next.title}（孕 $targetWeek 周）」还有约 $diff 周。';
+      return '距离下一关键节点「${next.title}（孕 $targetWeek 周）」还有约 $diff 周。';
     }
     return '已完成 $passedCount/${milestones.length} 站，下一关键节点是约 $diff 周后的「${next.title}」。';
   }

@@ -13,7 +13,7 @@ import '../../core/widgets/bump_card.dart';
 import '../../core/widgets/motion_widgets.dart';
 import '../../core/widgets/update_dialog.dart';
 
-/// Tab 4: 我的（标准母婴 App 个人中心：宝宝档案 + 待产包/日记/紧急卡 + 同步与设置）
+/// Tab 5: 我的（标准母婴 App 个人中心：宝宝档案 + 待产包/日记/紧急卡 + 同步与设置）
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
 
@@ -241,7 +241,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       body: AmbientMeshBackground(
         child: SafeArea(
           child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 112),
+            padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 28),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

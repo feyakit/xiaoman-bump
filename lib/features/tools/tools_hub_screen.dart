@@ -1,4 +1,4 @@
-import '../medicine/medicine_screen.dart';
+
 import '../../core/widgets/bay.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/cupertino.dart';
@@ -32,10 +32,8 @@ class _ToolsHubScreenState extends ConsumerState<ToolsHubScreen> {
     final sugarsAndBp =
         appState.healthMetrics.where((m) => m.metricType != 'weight').toList();
     final kicks = appState.kickSessions;
-    final totalEffectiveKicks =
-        kicks.fold<int>(0, (sum, s) => sum + s.effectiveCount);
     final contractions = appState.contractionLogs;
-    final doneCheckups = appState.checkups.where((c) => c.isCompleted).length;
+
 
     final width = MediaQuery.sizeOf(context).width;
     final gutter = width < 360
@@ -56,7 +54,7 @@ class _ToolsHubScreenState extends ConsumerState<ToolsHubScreen> {
       body: AmbientMeshBackground(
         child: SafeArea(
           child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 112),
+            padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 28),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -66,64 +64,6 @@ class _ToolsHubScreenState extends ConsumerState<ToolsHubScreen> {
                         tooltip: '记体征',
                         onPressed: () => context.push('/tools/metrics'),
                         icon: const Icon(Icons.add))),
-                FadeSlideIn(
-                    child: GlassCard(
-                        padding: const EdgeInsets.symmetric(
-                            vertical: 20, horizontal: 14),
-                        child: Row(children: [
-                          for (final (label, value, icon, tone, tab) in [
-                            (
-                              weights.isEmpty ? '孕前 kg' : '最近 kg',
-                              latestWeight?.toStringAsFixed(1) ?? '—',
-                              Icons.monitor_weight_outlined,
-                              AppColors.sageGreen,
-                              0
-                            ),
-                            (
-                              '累计胎动',
-                              '$totalEffectiveKicks',
-                              Icons.touch_app_outlined,
-                              AppColors.ember,
-                              1
-                            ),
-                            (
-                              '完成产检',
-                              '$doneCheckups/${appState.checkups.length}',
-                              Icons.event_available_outlined,
-                              AppColors.hazeBlue,
-                              2
-                            )
-                          ])
-                            Expanded(
-                                child: SpringTap(
-                                    onTap: () {
-                                      if (tab == 2) {
-                                        context.go('/checkups');
-                                      } else {
-                                        setState(() => _section = tab);
-                                      }
-                                    },
-                                    child: Column(children: [
-                                      Icon(icon,
-                                          color: context.isDarkMode
-                                              ? context.inkPrimary
-                                              : tone),
-                                      const SizedBox(height: 7),
-                                      FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: Text(value,
-                                              style: TextStyle(
-                                                  fontWeight: FontWeight.w800,
-                                                  fontSize: 24,
-                                                  color: context.inkPrimary))),
-                                      Text(label,
-                                          style: TextStyle(
-                                              fontSize: 12,
-                                              color: context.inkSecondary))
-                                    ])))
-                        ]))),
-                const SizedBox(height: 17),
-                const MedicineLink(),
                 SoftSegmentedSwitch<int>(
                   items: const [
                     (0, '体重'),

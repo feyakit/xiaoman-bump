@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
-import 'liquid_glass.dart';
+
 import 'motion_widgets.dart';
 
 class AmbientMeshBackground extends StatelessWidget {
@@ -18,7 +18,7 @@ class AmbientMeshBackground extends StatelessWidget {
         child: SizedBox.expand(child: child),
       );
     }
-    return LiquidAuroraBackdrop(child: child);
+    return ColoredBox(color: context.inkCanvas, child: child);
   }
 }
 
@@ -40,12 +40,13 @@ class GlassCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final box = LiquidGlassSurface(
-      radius: radius,
-      blur: 18,
-      material: LiquidGlassMaterial.tinted,
-      tintColor: tint,
+    final box = Container(
       padding: padding,
+      decoration: BoxDecoration(
+        color: tint ?? context.inkCard,
+        borderRadius: BorderRadius.circular(math.min(radius, 18.0)),
+        border: Border.all(color: context.inkHairline, width: .7),
+      ),
       child: child,
     );
 
@@ -467,11 +468,20 @@ class SoftSegmentedSwitch<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LiquidGlassTabs<T>(
-      items: items,
-      selected: selected,
-      onChanged: onChanged,
-      height: 40,
-    );
+    return Row(children: [
+      for (final item in items)
+        Expanded(child: Semantics(selected: item.$1 == selected, button: true,
+          child: InkWell(onTap: () => onChanged(item.$1),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 46),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(border: Border(bottom: BorderSide(
+                color: item.$1 == selected ? context.inkPillBg : context.inkHairline,
+                width: item.$1 == selected ? 2 : 1))),
+              child: Text(item.$2, textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 14, color: item.$1 == selected
+                  ? context.inkPrimary : context.inkSecondary)),
+            )))),
+    ]);
   }
 }
