@@ -367,6 +367,7 @@ class HealthMetric {
 class CheckupItem {
   final String id;
   final int weekNumber;
+  final String? milestoneId;
   final String title;
   final String description;
   final DateTime? scheduledDate;
@@ -378,6 +379,7 @@ class CheckupItem {
   const CheckupItem({
     required this.id,
     required this.weekNumber,
+    this.milestoneId,
     required this.title,
     required this.description,
     this.scheduledDate,
@@ -399,6 +401,7 @@ class CheckupItem {
   }) {
     return CheckupItem(
       id: id,
+      milestoneId: milestoneId,
       weekNumber: weekNumber ?? this.weekNumber,
       title: title ?? this.title,
       description: description ?? this.description,
@@ -412,6 +415,7 @@ class CheckupItem {
 
   Map<String, dynamic> toJson() => {
         'id': id,
+        if (milestoneId != null) 'milestoneId': milestoneId,
         'weekNumber': weekNumber,
         'title': title,
         'description': description,
@@ -424,6 +428,7 @@ class CheckupItem {
 
   factory CheckupItem.fromJson(Map<String, dynamic> json) => CheckupItem(
         id: json['id'] as String,
+        milestoneId: json['milestoneId'] as String?,
         weekNumber: json['weekNumber'] as int,
         title: json['title'] as String,
         description: json['description'] as String? ?? '',

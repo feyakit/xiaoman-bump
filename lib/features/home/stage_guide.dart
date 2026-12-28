@@ -1,3 +1,4 @@
+import '../../core/constants/pregnancy_data.dart';
 import '../../core/models/models.dart';
 
 class PregnancyStageInfo {
@@ -20,13 +21,13 @@ class KeyMilestone {
   final String title;
   final int week;
   final String brief;
-  final List<String> keywords;
+  final String id;
 
   const KeyMilestone({
     required this.title,
     required this.week,
     required this.brief,
-    required this.keywords,
+    required this.id,
   });
 }
 
@@ -41,43 +42,43 @@ class StageGuide {
       title: '早孕胎心',
       week: 7,
       brief: 'B 超确认宫内妊娠与胎心胎芽',
-      keywords: ['胎心胎芽', '早孕'],
+      id: 'early',
     ),
     KeyMilestone(
       title: 'NT 建档',
       week: 12,
       brief: '颈项透明层筛查与医院建档',
-      keywords: ['NT', '建档'],
+      id: 'nt',
     ),
     KeyMilestone(
       title: '唐筛/无创',
       week: 16,
       brief: '染色体风险筛查与中期评估',
-      keywords: ['唐筛', '无创', 'NIPT'],
+      id: 'screening',
     ),
     KeyMilestone(
       title: '大排畸',
       week: 24,
       brief: '四维系统超声全面排查宝宝结构',
-      keywords: ['大排畸'],
+      id: 'anatomy',
     ),
     KeyMilestone(
       title: '糖耐筛查',
       week: 25,
       brief: '75g OGTT 妊娠期糖尿病筛查',
-      keywords: ['糖耐', 'OGTT'],
+      id: 'ogtt',
     ),
     KeyMilestone(
       title: '胎心监护',
       week: 32,
       brief: '开始定期胎心监护与胎位复查',
-      keywords: ['胎心监护'],
+      id: 'monitor',
     ),
     KeyMilestone(
       title: '足月评估',
       week: 38,
       brief: '足月 B 超估重与待产评估，备齐待产包',
-      keywords: ['足月'],
+      id: 'term',
     ),
   ];
 
@@ -123,11 +124,16 @@ class StageGuide {
     KeyMilestone m,
     List<CheckupItem> checkups,
   ) {
-    final candidates = checkups.where((c) => m.keywords.any(
-        (k) => c.title.toUpperCase().contains(k.toUpperCase()))).toList();
-    final exact = candidates.where((c) => c.weekNumber == m.week).toList();
-    if (exact.length == 1) return exact.single;
-    return candidates.length == 1 ? candidates.single : null;
+    final tagged = checkups.where((c) => c.milestoneId == m.id).toList();
+    if (tagged.isNotEmpty) return tagged.length == 1 ? tagged.single : null;
+
+    // Older backups carry no template ID. Avoid guessing from a nearby week.
+    final template = PregnancyData.defaultCheckupTemplates
+        .where((t) => t['milestoneId'] == m.id).firstOrNull;
+    if (template == null) return null;
+    final legacy = checkups.where((v) => v.milestoneId == null &&
+        v.weekNumber == template['week'] && v.title == template['title']).toList();
+    return legacy.length == 1 ? legacy.single : null;
   }
 
   /// Real-time status linked with actual checkup completion state.

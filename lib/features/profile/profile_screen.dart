@@ -322,7 +322,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               ref.read(bumpAppProvider.notifier).updateConfig(
                                     config.copyWith(
                                       role: role,
-                                      nickname: role == 'dad' ? '准爸爸' : '准妈妈',
+                                      nickname: const ['准爸爸', '准妈妈'].contains(config.nickname)
+                                          ? (role == 'dad' ? '准爸爸' : '准妈妈') : config.nickname,
                                     ),
                                   ),
                         ),
@@ -332,7 +333,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
 
                 const SizedBox(height: 18),
-                const SectionHeader(title: '我的收藏'),
+                const SectionHeader(title: '日记与待产准备'),
                 const SizedBox(height: 10),
 
                 // 双列奶油统计卡（灰字小标题 + 衬线大数字）

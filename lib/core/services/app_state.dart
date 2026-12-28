@@ -342,6 +342,7 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
       return CheckupItem(
         id: _uuid.v4(),
         weekNumber: week,
+        milestoneId: tpl['milestoneId'] as String?,
         title: tpl['title'] as String,
         description: tpl['desc'] as String,
         scheduledDate: DateTime(effectiveLmpDate.year, effectiveLmpDate.month,

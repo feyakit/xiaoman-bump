@@ -19,7 +19,8 @@ import '../../core/widgets/bump_card.dart';
 
 class CheckupDetailScreen extends ConsumerStatefulWidget {
   final String checkupId;
-  const CheckupDetailScreen({super.key, required this.checkupId});
+  final bool showReports;
+  const CheckupDetailScreen({super.key, required this.checkupId, this.showReports = false});
 
   @override
   ConsumerState<CheckupDetailScreen> createState() =>
@@ -27,6 +28,19 @@ class CheckupDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
+  final _reportSection = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.showReports) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final target = _reportSection.currentContext;
+        if (mounted && target != null) Scrollable.ensureVisible(target);
+      });
+    }
+  }
+
   final _picker = ImagePicker();
   final _aiService = AiService();
   final _noteCtrl = TextEditingController();
@@ -104,8 +118,10 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
       return;
     }
     if (!mounted) return;
-    final updated = item.copyWith(
-      reportImagePaths: [...item.reportImagePaths, path],
+    final latest = ref.read(bumpAppProvider).checkups.where((v) => v.id == item.id).firstOrNull;
+    if (latest == null) return;
+    final updated = latest.copyWith(
+      reportImagePaths: [...latest.reportImagePaths, path],
     );
     await ref.read(bumpAppProvider.notifier).updateCheckup(updated);
   }
@@ -246,10 +262,11 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final checkups = ref.watch(bumpAppProvider).checkups;
-    final item = checkups.firstWhere(
-      (c) => c.id == widget.checkupId,
-      orElse: () => checkups.first,
-    );
+    final item = checkups.where((c) => c.id == widget.checkupId).firstOrNull;
+    if (item == null) {
+      return Scaffold(appBar: AppBar(title: const Text('产检档案')),
+        body: const Center(child: Text('没有找到这条产检记录，请返回档案重新选择。')));
+    }
     if (_noteCtrl.text.isEmpty && (item.note ?? '').isNotEmpty) {
       _noteCtrl.text = item.note!;
     }
@@ -478,7 +495,7 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                const SectionHeader(title: '报告存档与 AI 解读'),
+                KeyedSubtree(key: _reportSection, child: const SectionHeader(title: '报告存档与 AI 解读')),
                 if (item.aiAnalysis?.isNotEmpty == true)
                   TextButton(
                       onPressed: () => extract(context, ref, item.aiAnalysis!),

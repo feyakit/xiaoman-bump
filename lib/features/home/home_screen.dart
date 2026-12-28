@@ -21,7 +21,11 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
-    final s = ref.watch(bumpAppProvider);
+    final s = ref.watch(bumpAppProvider.select((state) => (
+      config: state.config, checkups: state.checkups, medicine: state.medicine,
+      upcoming: state.upcoming, overdueCheckup: state.overdueCheckup,
+      today: state.todayDateKey,
+    )));
     final cfg = s.config;
     final week = cfg.currentWeek;
     final entries = AgendaEntry.forDay(DateTime.now(), s.medicine, s.checkups);
@@ -47,7 +51,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ]),
               if (entries.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 14),
                 child: Text('今天没有用药或产检安排')),
-              for (final entry in entries.take(3)) AgendaRow(entry),
+              for (final entry in entries.take(3)) AgendaRow(entry, privateLabel: true),
               if (entries.length > 3) TextButton(onPressed: () => context.go('/schedule'),
                 child: Text('另有 ${entries.length - 3} 项安排')),
               const SizedBox(height: 16),

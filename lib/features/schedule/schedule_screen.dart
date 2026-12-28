@@ -9,7 +9,8 @@ import 'agenda.dart';
 
 class AgendaRow extends StatelessWidget {
   final AgendaEntry entry;
-  const AgendaRow(this.entry, {super.key});
+  final bool privateLabel;
+  const AgendaRow(this.entry, {super.key, this.privateLabel = false});
   @override
   Widget build(BuildContext context) {
     final pending = entry.status == '待确认';
@@ -24,7 +25,7 @@ class AgendaRow extends StatelessWidget {
           Icon(entry.visit ? Icons.event_outlined : Icons.medication_outlined,
             size: 19, color: context.inkPillBg),
           const SizedBox(width: 8),
-          Expanded(child: Text(entry.title, maxLines: 2, overflow: TextOverflow.ellipsis)),
+          Expanded(child: Text(privateLabel && !entry.visit ? '用药计划' : entry.title, maxLines: 2, overflow: TextOverflow.ellipsis)),
           const SizedBox(width: 8),
           Text(entry.status, style: TextStyle(fontSize: 13, color: pending && !context.isDarkMode
               ? const Color(0xff925218) : context.inkSecondary)),
@@ -42,7 +43,7 @@ class _ScheduleState extends ConsumerState<ScheduleScreen> {
   DateTime? selected;
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(bumpAppProvider);
+    final state = ref.watch(bumpAppProvider.select((s) => (medicine: s.medicine, checkups: s.checkups, today: s.todayDateKey)));
     final now = DateTime.now();
     final day = selected ?? dayOf(now);
     DateTime offset(int n) => DateTime(day.year, day.month, day.day + n);

@@ -215,18 +215,21 @@ class PregnancyData {
   static const List<Map<String, dynamic>> defaultCheckupTemplates = [
     {
       'week': 7,
+      'milestoneId': 'early',
       'title': '早孕 B 超确认胎心胎芽',
       'desc': '确认宫内妊娠、胎芽及胎心搏动（正常胎心 110~160 次/分）',
       'prep': '需适度憋尿（腹部 B 超）',
     },
     {
       'week': 12,
+      'milestoneId': 'nt',
       'title': 'NT 检查 & 医院建档',
       'desc': '颈项透明层筛查（正常参考 < 2.5mm）+ 建档血尿常规、肝肾功能、传染病筛查',
       'prep': '需空腹 8~12 小时 · 提前预约 NT',
     },
     {
       'week': 16,
+      'milestoneId': 'screening',
       'title': '唐筛 / 无创 DNA (NIPT)',
       'desc': '21/18/13 三体染色体风险筛查，同时测血压、体重与胎心',
       'prep': '唐筛建议空腹 · 无创无需空腹',
@@ -239,12 +242,14 @@ class PregnancyData {
     },
     {
       'week': 24,
+      'milestoneId': 'anatomy',
       'title': '大排畸四维 B 超',
       'desc': '系统排查胎儿颅脑、心脏、脊柱、四肢及羊水（AFV 30~80mm）',
       'prep': '提前 2~4 周预约 · 带块巧克力促胎动',
     },
     {
       'week': 25,
+      'milestoneId': 'ogtt',
       'title': '糖耐量筛查 (OGTT)',
       'desc': '75g 葡萄糖耐量试验（标准：空腹 <5.1、1h <10.0、2h <8.5 mmol/L）',
       'prep': '严格空腹 8~12 小时 · 带水杯与零食',
@@ -263,6 +268,7 @@ class PregnancyData {
     },
     {
       'week': 32,
+      'milestoneId': 'monitor',
       'title': '常规产检 + 胎心监护评估',
       'desc': '关注胎位变化、下肢水肿、血压尿蛋白，必要时开始胎心监护 (NST)',
       'prep': '吃饱后再做胎心监护更易过关',
@@ -275,6 +281,7 @@ class PregnancyData {
     },
     {
       'week': 38,
+      'milestoneId': 'term',
       'title': '足月评估 + B 超估重 + 胎监',
       'desc': 'B 超评估胎儿估重（EFW）、胎盘成熟度、脐带绕颈与羊水指数 (AFI 80~250mm)',
       'prep': '吃饱再做胎监 · 准备好待产包',

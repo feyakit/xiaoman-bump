@@ -202,6 +202,7 @@ class _XiaoManAppState extends ConsumerState<XiaoManApp> {
             state,
             CheckupDetailScreen(
               checkupId: state.pathParameters['id']!,
+              showReports: state.uri.queryParameters['section'] == 'reports',
             ),
           ),
         ),

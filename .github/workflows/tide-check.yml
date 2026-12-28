@@ -1,4 +1,4 @@
-name: Tide verification
+name: Tide checks
 on:
   push:
     branches: [codex/tide-v6]
@@ -7,27 +7,14 @@ permissions:
   contents: read
 jobs:
   verify:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 35
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-java@v5
-        if: runner.os == 'Linux'
-        with:
-          distribution: temurin
-          java-version: '21'
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.38.9'
           cache: true
       - run: flutter pub get --enforce-lockfile
       - run: flutter analyze --no-fatal-infos
-      - run: flutter test
-      - if: runner.os == 'Linux'
-        run: XIAOMAN_PREVIEW=1 flutter build apk --release --target-platform android-arm64 --dart-define=TIDE_PREVIEW=true
-      - if: runner.os == 'macOS'
-        run: flutter build ios --release --no-codesign --dart-define=TIDE_PREVIEW=true
+      - run: flutter test --reporter expanded

@@ -138,7 +138,7 @@ class _ToolsHubScreenState extends ConsumerState<ToolsHubScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('体重增长曲线',
+                          const Text('体重趋势 · 最近 7 次',
                               style: TextStyle(
                                   fontSize: 14.5, fontWeight: FontWeight.w700)),
                           const SizedBox(height: 3),
@@ -193,7 +193,7 @@ class _ToolsHubScreenState extends ConsumerState<ToolsHubScreen> {
                   SizedBox(
                       height: 175,
                       child:
-                          _MiniWeightChart(metrics: weights.reversed.toList()))
+                          _MiniWeightChart(metrics: weights.take(7).toList().reversed.toList()))
                 else
                   Center(
                       child: Column(children: [
@@ -486,7 +486,7 @@ class _MiniWeightChart extends StatelessWidget {
           show: true,
           drawVerticalLine: false,
           getDrawingHorizontalLine: (_) => FlLine(
-            color: AppColors.borderWarm.withAlpha(140),
+            color: context.inkHairline,
             strokeWidth: 0.8,
           ),
         ),
@@ -499,7 +499,7 @@ class _MiniWeightChart extends StatelessWidget {
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              interval: 1,
+              interval: metrics.length > 4 ? 2 : 1,
               getTitlesWidget: (v, _) {
                 final idx = v.toInt();
                 if (idx < 0 || idx >= metrics.length) {
@@ -520,13 +520,13 @@ class _MiniWeightChart extends StatelessWidget {
         lineBarsData: [
           LineChartBarData(
             spots: spots,
-            isCurved: true,
-            gradient: AppColors.heroGradient,
+            isCurved: false,
+            color: context.inkPillBg,
             barWidth: 3,
             dotData: const FlDotData(show: true),
             belowBarData: BarAreaData(
               show: true,
-              color: AppColors.primaryCoral.withAlpha(28),
+              color: context.inkPillBg.withAlpha(22),
             ),
           ),
         ],
