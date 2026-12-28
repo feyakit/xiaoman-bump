@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/app_theme.dart';
 import 'stage_guide.dart';
+import '../../core/widgets/motion_widgets.dart';
 
 class TideCover extends StatelessWidget {
   final PregnancyConfig config;
@@ -18,9 +19,13 @@ class TideCover extends StatelessWidget {
         : hour >= 17 ? const Color(0x24ff965d)
         : hour < 11 ? const Color(0x0fffdf98) : Colors.transparent;
     return Stack(children: [
-      Positioned.fill(child: Image.asset('assets/tide/bay.webp',
+      Positioned.fill(child: ClipRect(child: TweenAnimationBuilder<double>(
+        key: ValueKey(week), duration: motion(context, 1400),
+        tween: Tween(begin: 1.035, end: 1), curve: Curves.easeOutCubic,
+        builder: (_, scale, child) => Transform.scale(scale: scale, alignment: Alignment.centerRight, child: child),
+        child: Image.asset('assets/tide/bay.webp',
         fit: BoxFit.cover, alignment: Alignment.centerRight, excludeFromSemantics: true,
-        color: tint, colorBlendMode: BlendMode.srcOver)),
+        color: tint, colorBlendMode: BlendMode.srcOver)))),
       Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(
         gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
           stops: const [0,.14,.82,1], colors: [

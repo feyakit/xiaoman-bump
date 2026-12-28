@@ -2,6 +2,7 @@ import 'features/settings/privacy.dart';
 import 'features/medicine/medicine_screen.dart';
 import 'features/medicine/reminders.dart';
 import 'dart:async';
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -429,7 +430,12 @@ class _MainScaffoldState extends State<_MainScaffold> {
           for (var i = 0; i < _tabs.length; i++)
             Expanded(child: Semantics(
               selected: index == i, button: true,
-              child: InkWell(onTap: () => navigationShell.goBranch(i),
+              child: InkWell(onTap: () {
+                if (i != navigationShell.currentIndex && !MediaQuery.disableAnimationsOf(context)) {
+                  HapticFeedback.selectionClick();
+                }
+                navigationShell.goBranch(i);
+              },
                 child: Padding(padding: const EdgeInsets.symmetric(vertical: 9),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     Icon(index == i ? _tabs[i].$2 : _tabs[i].$1, size: 22,

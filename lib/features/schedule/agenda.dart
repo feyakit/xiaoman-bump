@@ -28,3 +28,12 @@ class AgendaEntry {
     return rows..sort((a,b) => a.time.compareTo(b.time));
   }
 }
+
+String doseSummary(DateTime at, PillBox box) {
+  final entries = AgendaEntry.forDay(at, box, []);
+  final counts = [
+    for (final status in ['已服','已跳过','已延后','待确认'])
+      '$status ${entries.where((e) => e.status == status).length} 次',
+  ];
+  return '用药打卡 · ${at.toIso8601String().substring(0,16).replaceFirst("T"," ")}\n${counts.join("，")}';
+}

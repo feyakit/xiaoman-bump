@@ -374,6 +374,8 @@ class CheckupItem {
   final bool isCompleted;
   final List<String> reportImagePaths;
   final String? aiAnalysis;
+  final String? analysisSource;
+  bool get matchesReport => analysisSource != null && analysisSource == reportImagePaths.lastOrNull;
   final String? note;
 
   const CheckupItem({
@@ -386,6 +388,7 @@ class CheckupItem {
     this.isCompleted = false,
     this.reportImagePaths = const [],
     this.aiAnalysis,
+    this.analysisSource,
     this.note,
   });
 
@@ -397,6 +400,7 @@ class CheckupItem {
     bool? isCompleted,
     List<String>? reportImagePaths,
     String? aiAnalysis,
+    String? analysisSource,
     String? note,
   }) {
     return CheckupItem(
@@ -409,6 +413,7 @@ class CheckupItem {
       isCompleted: isCompleted ?? this.isCompleted,
       reportImagePaths: reportImagePaths ?? this.reportImagePaths,
       aiAnalysis: aiAnalysis ?? this.aiAnalysis,
+      analysisSource: aiAnalysis == null ? this.analysisSource : analysisSource,
       note: note ?? this.note,
     );
   }
@@ -423,6 +428,7 @@ class CheckupItem {
         'isCompleted': isCompleted,
         'reportImagePaths': reportImagePaths,
         'aiAnalysis': aiAnalysis,
+        if (analysisSource != null) 'analysisSource': analysisSource,
         'note': note,
       };
 
@@ -440,6 +446,7 @@ class CheckupItem {
             .map((e) => e as String)
             .toList(),
         aiAnalysis: json['aiAnalysis'] as String?,
+        analysisSource: json['analysisSource'] as String?,
         note: json['note'] as String?,
       );
 }

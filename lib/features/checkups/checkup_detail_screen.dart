@@ -1,4 +1,5 @@
 import '../companion/extract.dart';
+import '../archive/labs.dart';
 import 'report_view.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
@@ -210,8 +211,13 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
         context: context,
         builder: (ctx) => AlertDialog(
                 title: const Text('发送最后一张报告？'),
-                content: Text(
+                scrollable: true,
+                content: Column(mainAxisSize: MainAxisSize.min, children: [
+                  MediaService.thumbnail(item.reportImagePaths.last, width: 220, height: 150, fit: BoxFit.contain),
+                  const SizedBox(height: 12),
+                  Text(
                     '将向 ${Uri.tryParse(config.aiBaseUrl)?.host ?? ''} 发送压缩后的最后一张图片、孕周和项目名称。请先遮挡姓名、证件号码及条码。AI 解读可能出错，请以医生意见为准。'),
+                ]),
                 actions: [
                   TextButton(
                       onPressed: () => Navigator.pop(ctx),
@@ -237,7 +243,7 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
         latest.reportImagePaths.lastOrNull == item.reportImagePaths.last) {
       await ref
           .read(bumpAppProvider.notifier)
-          .updateCheckup(latest.copyWith(aiAnalysis: result));
+          .updateCheckup(latest.copyWith(aiAnalysis: result, analysisSource: item.reportImagePaths.last));
     }
     if (mounted) setState(() => _analyzing = false);
   }
@@ -496,7 +502,12 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
                 ),
                 const SizedBox(height: 16),
                 KeyedSubtree(key: _reportSection, child: const SectionHeader(title: '报告存档与 AI 解读')),
-                if (item.aiAnalysis?.isNotEmpty == true)
+                if (item.matchesReport)
+                  for (final draft in labDrafts(item.aiAnalysis ?? '', DateTime.now()))
+                    OutlinedButton(
+                      onPressed: () => reviewLab(context, ref, draft, item.reportImagePaths.last),
+                      child: Text('核对 ${draft.name}  ${draft.value} ${draft.unit}')),
+                if (item.matchesReport && item.aiAnalysis?.isNotEmpty == true)
                   TextButton(
                       onPressed: () => extract(context, ref, item.aiAnalysis!),
                       child: const Text('提取体征并核对原报告')),
@@ -622,6 +633,8 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
                         ),
                       ),
                       if (item.aiAnalysis != null) ...[
+                        if (!item.matchesReport)
+                          const Text('历史解读，无法确认与最新图片对应。请核对原报告。'),
                         const SizedBox(height: 14),
                         Container(
                           width: double.infinity,

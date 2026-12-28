@@ -6,6 +6,7 @@ import '../../core/services/app_state.dart';
 import '../../core/theme/app_theme.dart';
 import '../medicine/medicine.dart';
 import 'agenda.dart';
+import '../companion/hub.dart';
 
 class AgendaRow extends StatelessWidget {
   final AgendaEntry entry;
@@ -86,6 +87,9 @@ class _ScheduleState extends ConsumerState<ScheduleScreen> {
         FilledButton.icon(onPressed: () => context.push('/medicine?day=${day.toIso8601String()}'),
           icon: const Icon(Icons.medication_outlined), label: const Text('用药日程与药箱')),
         OutlinedButton(onPressed: () => context.push('/checkups'), child: const Text('管理产检计划')),
+        OutlinedButton.icon(onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const Hub(initial: 1))),
+          icon: const Icon(Icons.people_outline), label: const Text('家庭协作')),
         TextButton(onPressed: () => context.push('/checklist-detail?tab=1'), child: const Text('查看日记')),
       ]))));
   }

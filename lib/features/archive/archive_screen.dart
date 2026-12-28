@@ -1,3 +1,4 @@
+import 'labs.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -58,6 +59,7 @@ class _ArchiveState extends ConsumerState<ArchiveScreen> {
       child: ListView(padding: const EdgeInsets.all(20), children: [
         Row(children: [
           Expanded(child: Text('档案', style: AppType.serif(28, color: context.inkPrimary))),
+          TextButton(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LabsScreen())), child: const Text('指标')),
           TextButton(onPressed: () => context.push('/checkups'), child: const Text('产检计划')),
         ]),
         const SizedBox(height: 16),

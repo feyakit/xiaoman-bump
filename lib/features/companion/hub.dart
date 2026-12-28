@@ -1,4 +1,5 @@
 import 'extract.dart';
+import '../schedule/agenda.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -289,7 +290,7 @@ class _Hub extends ConsumerState<Hub> {
                       ('分享心情', s.todayMoods.join('、')),
                       (
                         '分享打卡',
-                        '今日已服记录 ${s.medicine.on(now).where((d) => d.log?.status == DoseState.taken).length} 次'
+                        doseSummary(now, s.medicine)
                       )
                     ])
                       ActionChip(
