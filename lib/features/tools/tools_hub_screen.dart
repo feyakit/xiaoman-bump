@@ -161,8 +161,8 @@ class _ToolsHubScreenState extends ConsumerState<ToolsHubScreen> {
                                 StatusPill(
                                   text:
                                       '${gain >= 0 ? '+' : ''}${gain.toStringAsFixed(1)}kg',
-                                  textColor: AppColors.sageGreen,
-                                  bgColor: AppColors.sageSoft,
+                                  textColor: context.inkSuccess,
+                                  bgColor: context.inkChip,
                                 ),
                             ],
                           ),
@@ -197,8 +197,8 @@ class _ToolsHubScreenState extends ConsumerState<ToolsHubScreen> {
                 else
                   Center(
                       child: Column(children: [
-                    const Icon(Icons.insights_rounded,
-                        size: 44, color: AppColors.sageGreen),
+                    Icon(Icons.insights_rounded,
+                        size: 44, color: context.inkSuccess),
                     const SizedBox(height: 10),
                     Text('再记录 ${2 - weights.length} 次体重后显示趋势',
                         style: TextStyle(color: context.inkSecondary)),
@@ -223,8 +223,8 @@ class _ToolsHubScreenState extends ConsumerState<ToolsHubScreen> {
                           Text(
                             DateFormat('yyyy.MM.dd HH:mm')
                                 .format(weights[i].recordedAt),
-                            style: const TextStyle(
-                                fontSize: 12.5, color: AppColors.textSecondary),
+                            style: TextStyle(
+                                fontSize: 12.5, color: context.inkSecondary),
                           ),
                           Text(
                             '${weights[i].valuePrimary.toStringAsFixed(1)} kg',
@@ -259,8 +259,8 @@ class _ToolsHubScreenState extends ConsumerState<ToolsHubScreen> {
                               fontSize: 15, fontWeight: FontWeight.w700)),
                       const SizedBox(height: 2),
                       Text('已记录 ${kicks.length} 次 · 5 分钟连续胎动自动合并',
-                          style: const TextStyle(
-                              fontSize: 11.5, color: AppColors.textSecondary)),
+                          style: TextStyle(
+                              fontSize: 11.5, color: context.inkSecondary)),
                     ],
                   ),
                 ),
@@ -277,13 +277,13 @@ class _ToolsHubScreenState extends ConsumerState<ToolsHubScreen> {
             ),
             const SizedBox(height: 12),
             if (kicks.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 16),
                 child: Text(
                   '孕 28 周后建议早中晚各数 1 小时，每小时有效胎动 3~5 次以上通常为正常。',
                   style: TextStyle(
                       fontSize: 12,
-                      color: AppColors.textSecondary,
+                      color: context.inkSecondary,
                       height: 1.5),
                 ),
               )
@@ -301,11 +301,11 @@ class _ToolsHubScreenState extends ConsumerState<ToolsHubScreen> {
                       StatusPill(
                         text: '有效 ${kicks[i].effectiveCount} 次',
                         textColor: kicks[i].effectiveCount >= 3
-                            ? AppColors.sageGreen
-                            : AppColors.alertRed,
+                            ? context.inkSuccess
+                            : context.inkDanger,
                         bgColor: kicks[i].effectiveCount >= 3
-                            ? AppColors.sageSoft
-                            : AppColors.alertSoft,
+                            ? context.inkChip
+                            : context.inkPeachSoft,
                       ),
                     ],
                   ),
@@ -325,7 +325,7 @@ class _ToolsHubScreenState extends ConsumerState<ToolsHubScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -335,7 +335,7 @@ class _ToolsHubScreenState extends ConsumerState<ToolsHubScreen> {
                       SizedBox(height: 2),
                       Text('空腹 < 5.1 · 餐后2h < 6.7 · 血压 < 140/90',
                           style: TextStyle(
-                              fontSize: 11.5, color: AppColors.textSecondary)),
+                              fontSize: 11.5, color: context.inkSecondary)),
                     ],
                   ),
                 ),
@@ -353,13 +353,13 @@ class _ToolsHubScreenState extends ConsumerState<ToolsHubScreen> {
             ),
             const SizedBox(height: 12),
             if (sugarsAndBp.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 16),
                 child: Text(
                   '暂无血糖或血压记录，点击右上角即可录入并自动对比妊娠期医学参考阈值。',
                   style: TextStyle(
                       fontSize: 12,
-                      color: AppColors.textSecondary,
+                      color: context.inkSecondary,
                       height: 1.5),
                 ),
               )
@@ -374,8 +374,8 @@ class _ToolsHubScreenState extends ConsumerState<ToolsHubScreen> {
                     children: [
                       Text(
                         '${sugarsAndBp[i].tag ?? '血压'} · ${DateFormat('MM.dd HH:mm').format(sugarsAndBp[i].recordedAt)}',
-                        style: const TextStyle(
-                            fontSize: 12.5, color: AppColors.textSecondary),
+                        style: TextStyle(
+                            fontSize: 12.5, color: context.inkSecondary),
                       ),
                       Text(
                         sugarsAndBp[i].metricType == 'blood_sugar'
@@ -409,8 +409,8 @@ class _ToolsHubScreenState extends ConsumerState<ToolsHubScreen> {
                             fontSize: 15, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 2),
                     Text('已记录 ${contractions.length} 次 · 支持 5-1-1 临产提醒',
-                        style: const TextStyle(
-                            fontSize: 11.5, color: AppColors.textSecondary)),
+                        style: TextStyle(
+                            fontSize: 11.5, color: context.inkSecondary)),
                   ],
                 ),
               ),
@@ -426,12 +426,12 @@ class _ToolsHubScreenState extends ConsumerState<ToolsHubScreen> {
             ],
           ),
           if (contractions.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 16, bottom: 8),
               child: Text(
                 '孕晚期出现假性宫缩或规律阵痛时，点击「去计时」自动记录每次持续时间与间隔。',
                 style: TextStyle(
-                    fontSize: 12, color: AppColors.textSecondary, height: 1.5),
+                    fontSize: 12, color: context.inkSecondary, height: 1.5),
               ),
             )
           else ...[
@@ -509,8 +509,8 @@ class _MiniWeightChart extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(
                     DateFormat('MM.dd').format(metrics[idx].recordedAt),
-                    style: const TextStyle(
-                        fontSize: 10, color: AppColors.textSecondary),
+                    style: TextStyle(
+                        fontSize: 10, color: context.inkSecondary),
                   ),
                 );
               },

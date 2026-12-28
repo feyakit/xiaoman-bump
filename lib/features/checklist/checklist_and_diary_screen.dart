@@ -199,7 +199,7 @@ class _ChecklistAndDiaryScreenState
     final visibleItems = _selectedCategory == 'all'
         ? allItems
         : allItems.where((e) => e.category == _selectedCategory).toList();
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -216,7 +216,7 @@ class _ChecklistAndDiaryScreenState
                       icon: const Icon(CupertinoIcons.back, size: 22),
                       onPressed: () => context.pop(),
                     ),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -227,14 +227,14 @@ class _ChecklistAndDiaryScreenState
                           Text('共享待产包与孕期时光',
                               style: TextStyle(
                                   fontSize: 11.5,
-                                  color: AppColors.textSecondary)),
+                                  color: context.inkSecondary)),
                         ],
                       ),
                     ),
                     IconButton(
                       tooltip: _tabIndex == 0 ? '添加物品' : '写日记',
-                      icon: const Icon(CupertinoIcons.add_circled,
-                          size: 23, color: AppColors.primaryCoral),
+                      icon: Icon(CupertinoIcons.add_circled,
+                          size: 23, color: context.inkAccent),
                       onPressed: _tabIndex == 0
                           ? _showAddChecklistDialog
                           : _showAddDiaryDialog,
@@ -271,9 +271,9 @@ class _ChecklistAndDiaryScreenState
                                             fontWeight: FontWeight.w600)),
                                     Text(
                                       '$checkedCount / ${allItems.length}',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 13,
-                                        color: AppColors.sageGreen,
+                                        color: context.inkSuccess,
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
@@ -287,9 +287,9 @@ class _ChecklistAndDiaryScreenState
                                         ? 0
                                         : checkedCount / allItems.length,
                                     minHeight: 6,
-                                    backgroundColor: AppColors.sageSoft,
-                                    valueColor: const AlwaysStoppedAnimation(
-                                        AppColors.sageGreen),
+                                    backgroundColor: context.inkChip,
+                                    valueColor: AlwaysStoppedAnimation(
+                                        context.inkSuccess),
                                   ),
                                 ),
                               ],
@@ -308,21 +308,16 @@ class _ChecklistAndDiaryScreenState
                                         () => _selectedCategory = e.key),
                                     child: Container(
                                       padding: const EdgeInsets.symmetric(
-                                          horizontal: 13, vertical: 6.5),
+                                          horizontal: 15, vertical: 13),
                                       decoration: BoxDecoration(
-                                        color: selected
-                                            ? AppColors.primaryCoral
-                                            : (isDark
-                                                ? AppColors.darkCard
-                                                    .withAlpha(180)
-                                                : Colors.white.withAlpha(185)),
+                                        color: selected ? context.inkPillBg : context.inkCard,
                                         borderRadius:
                                             BorderRadius.circular(999),
                                         border: selected
                                             ? null
                                             : Border.all(
                                                 color:
-                                                    Colors.white.withAlpha(220),
+                                                    context.inkHairline,
                                               ),
                                       ),
                                       child: Text(
@@ -333,8 +328,8 @@ class _ChecklistAndDiaryScreenState
                                               ? FontWeight.w600
                                               : FontWeight.w500,
                                           color: selected
-                                              ? Colors.white
-                                              : AppColors.textSecondary,
+                                              ? context.inkPillFg
+                                              : context.inkSecondary,
                                         ),
                                       ),
                                     ),
@@ -372,8 +367,8 @@ class _ChecklistAndDiaryScreenState
                                                   : CupertinoIcons.circle,
                                               size: 20,
                                               color: item.isChecked
-                                                  ? AppColors.sageGreen
-                                                  : AppColors.textMuted,
+                                                  ? context.inkSuccess
+                                                  : context.inkMuted,
                                             ),
                                             const SizedBox(width: 10),
                                             Expanded(
@@ -390,7 +385,7 @@ class _ChecklistAndDiaryScreenState
                                                               .lineThrough
                                                           : null,
                                                       color: item.isChecked
-                                                          ? AppColors.textMuted
+                                                          ? context.inkMuted
                                                           : null,
                                                     ),
                                                   ),
@@ -408,7 +403,7 @@ class _ChecklistAndDiaryScreenState
                                               icon: const Icon(
                                                   CupertinoIcons.xmark,
                                                   size: 15),
-                                              color: AppColors.textMuted,
+                                              color: context.inkMuted,
                                               onPressed: () => ref
                                                   .read(
                                                       bumpAppProvider.notifier)
@@ -426,7 +421,7 @@ class _ChecklistAndDiaryScreenState
                         ],
                       )
                     : appState.diaryEntries.isEmpty
-                        ? const Padding(
+                        ? Padding(
                             padding: EdgeInsets.symmetric(horizontal: 20),
                             child: Center(
                               child: GlassCard(
@@ -434,13 +429,13 @@ class _ChecklistAndDiaryScreenState
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Icon(CupertinoIcons.book,
-                                        size: 30, color: AppColors.textMuted),
+                                        size: 30, color: context.inkMuted),
                                     SizedBox(height: 8),
                                     Text(
                                       '还没有孕期日记，点右上角「+」记录第一篇吧',
                                       style: TextStyle(
                                           fontSize: 12.5,
-                                          color: AppColors.textSecondary),
+                                          color: context.inkSecondary),
                                     ),
                                   ],
                                 ),
@@ -465,15 +460,15 @@ class _ChecklistAndDiaryScreenState
                                         StatusPill(
                                           text:
                                               '孕 ${entry.weekNumber} 周 · ${entry.authorRole == 'dad' ? '准爸爸' : '准妈妈'}',
-                                          textColor: AppColors.primaryCoral,
-                                          bgColor: AppColors.primarySoft,
+                                          textColor: context.inkAccent,
+                                          bgColor: context.inkPeachSoft,
                                         ),
                                         Text(
                                           DateFormat('MM.dd HH:mm')
                                               .format(entry.createdAt),
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                               fontSize: 11,
-                                              color: AppColors.textSecondary),
+                                              color: context.inkSecondary),
                                         ),
                                       ],
                                     ),

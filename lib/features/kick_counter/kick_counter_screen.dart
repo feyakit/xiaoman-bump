@@ -192,10 +192,10 @@ class _KickCounterScreenState extends ConsumerState<KickCounterScreen>
                         _startTime == null
                             ? '轻触圆环，开始 1 小时计时'
                             : '剩余时间  ${_formatCountdown(_remainingSec)}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
-                          color: AppColors.textSecondary,
+                          color: context.inkSecondary,
                           fontFeatures: [FontFeature.tabularFigures()],
                         ),
                       ),
@@ -231,38 +231,34 @@ class _KickCounterScreenState extends ConsumerState<KickCounterScreen>
                                             child: Container(
                                                 width: 160,
                                                 height: 160,
-                                                decoration: const BoxDecoration(
+                                                decoration: BoxDecoration(
                                                     shape: BoxShape.circle,
-                                                    gradient:
-                                                        AppColors.heroGradient),
-                                                child: Column(
+                                                    color: context.inkChip),
+                                                child: FittedBox(fit: BoxFit.scaleDown, child: Column(
                                                     mainAxisAlignment:
                                                         MainAxisAlignment
                                                             .center,
                                                     children: [
-                                                      const Icon(
+                                                      Icon(
                                                           Icons
                                                               .touch_app_rounded,
-                                                          color: AppColors
-                                                              .inkPill),
+                                                          color: context.inkPillBg),
                                                       Text('$_effectiveCount',
                                                           style: AppType.serif(
                                                               48,
-                                                              color: AppColors
-                                                                  .textPrimary,
+                                                              color: context.inkPrimary,
                                                               tabular: true)),
-                                                      const Text('轻触记录胎动',
+                                                      Text('轻触记录胎动',
                                                           style: TextStyle(
-                                                              color: AppColors
-                                                                  .textBody,
+                                                              color: context.inkBody,
                                                               fontSize: 13))
-                                                    ])))
+                                                    ]))))
                                       ])))),
                       const SizedBox(height: 16),
                       Text(
                         '总点击 ${_taps.length} 次 · 5 分钟内连续胎动自动合并计 1 次',
-                        style: const TextStyle(
-                            fontSize: 11.5, color: AppColors.textSecondary),
+                        style: TextStyle(
+                            fontSize: 11.5, color: context.inkSecondary),
                       ),
                       if (_startTime != null) ...[
                         const SizedBox(height: 18),
@@ -291,12 +287,12 @@ class _KickCounterScreenState extends ConsumerState<KickCounterScreen>
                 const SectionHeader(title: '历史胎动记录'),
                 const SizedBox(height: 8),
                 if (sessions.isEmpty)
-                  const GlassCard(
+                  GlassCard(
                     child: Text(
                       '还没有胎动记录。计数方式请遵循医生指导，如有异常请及时联系产科。',
                       style: TextStyle(
                           fontSize: 12.5,
-                          color: AppColors.textSecondary,
+                          color: context.inkSecondary,
                           height: 1.55),
                     ),
                   )
@@ -318,8 +314,8 @@ class _KickCounterScreenState extends ConsumerState<KickCounterScreen>
                                   alignment: Alignment.center,
                                   decoration: BoxDecoration(
                                     color: sessions[i].effectiveCount >= 3
-                                        ? AppColors.sageSoft
-                                        : AppColors.alertSoft,
+                                        ? context.inkChip
+                                        : context.inkPeachSoft,
                                     borderRadius: BorderRadius.circular(12),
                                   ),
                                   child: Text(
@@ -328,8 +324,8 @@ class _KickCounterScreenState extends ConsumerState<KickCounterScreen>
                                       fontSize: 13,
                                       fontWeight: FontWeight.w700,
                                       color: sessions[i].effectiveCount >= 3
-                                          ? AppColors.sageGreen
-                                          : AppColors.alertRed,
+                                          ? context.inkSuccess
+                                          : context.inkDanger,
                                     ),
                                   ),
                                 ),
@@ -349,9 +345,9 @@ class _KickCounterScreenState extends ConsumerState<KickCounterScreen>
                                       const SizedBox(height: 2),
                                       Text(
                                         '总点击 ${sessions[i].totalTaps} 次 · 用时 ${sessions[i].endTime.difference(sessions[i].startTime).inMinutes} 分钟',
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                             fontSize: 11.5,
-                                            color: AppColors.textSecondary),
+                                            color: context.inkSecondary),
                                       ),
                                     ],
                                   ),
@@ -359,7 +355,7 @@ class _KickCounterScreenState extends ConsumerState<KickCounterScreen>
                                 IconButton(
                                   icon: const Icon(CupertinoIcons.trash,
                                       size: 17),
-                                  color: AppColors.textMuted,
+                                  color: context.inkMuted,
                                   onPressed: () => ref
                                       .read(bumpAppProvider.notifier)
                                       .deleteKickSession(sessions[i].id),

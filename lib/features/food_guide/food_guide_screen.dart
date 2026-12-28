@@ -52,7 +52,7 @@ class _FoodGuideScreenState extends State<FoodGuideScreen> {
                   radius: 16,
                   child: Row(
                     children: [
-                      const Icon(CupertinoIcons.search, size: 17, color: AppColors.textMuted),
+                      Icon(CupertinoIcons.search, size: 17, color: context.inkMuted),
                       const SizedBox(width: 8),
                       Expanded(
                         child: TextField(
@@ -75,8 +75,8 @@ class _FoodGuideScreenState extends State<FoodGuideScreen> {
                             _searchCtrl.clear();
                             setState(() => _query = '');
                           },
-                          child: const Icon(CupertinoIcons.clear_circled_solid,
-                              size: 17, color: AppColors.textMuted),
+                          child: Icon(CupertinoIcons.clear_circled_solid,
+                              size: 17, color: context.inkMuted),
                         ),
                     ],
                   ),
@@ -95,7 +95,7 @@ class _FoodGuideScreenState extends State<FoodGuideScreen> {
                     return SpringTap(
                       onTap: () => setState(() => _selectedCat = cat),
                       child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
+                        duration: motion(context, 200),
                         curve: Curves.easeOutCubic,
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                         decoration: BoxDecoration(
@@ -157,8 +157,8 @@ class _FoodGuideScreenState extends State<FoodGuideScreen> {
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(CupertinoIcons.sparkles,
-                                      size: 28, color: AppColors.primaryCoral),
+                                  Icon(CupertinoIcons.sparkles,
+                                      size: 28, color: context.inkAccent),
                                   const SizedBox(height: 8),
                                   Text(
                                     '本地库暂未收录「$_query」',
@@ -198,24 +198,24 @@ class _FoodGuideScreenState extends State<FoodGuideScreen> {
                           final (label, color, bg) = switch (item.level) {
                             'safe' => (
                                 '放心吃',
-                                AppColors.sageGreen,
+                                context.inkSuccess,
                                 isDark
-                                    ? AppColors.sageGreen.withAlpha(42)
-                                    : AppColors.sageSoft,
+                                    ? context.inkSuccess.withAlpha(42)
+                                    : context.inkChip,
                               ),
                             'caution' => (
                                 '适量吃',
-                                AppColors.wheatGold,
+                                context.inkWarning,
                                 isDark
-                                    ? AppColors.wheatGold.withAlpha(42)
+                                    ? context.inkWarning.withAlpha(42)
                                     : AppColors.wheatSoft,
                               ),
                             _ => (
                                 '建议避免',
-                                AppColors.alertRed,
+                                context.inkDanger,
                                 isDark
-                                    ? AppColors.alertRed.withAlpha(42)
-                                    : AppColors.alertSoft,
+                                    ? context.inkDanger.withAlpha(42)
+                                    : context.inkPeachSoft,
                               ),
                           };
                           return GlassCard(

@@ -159,7 +159,7 @@ class _ContractionTimerScreenState extends ConsumerState<ContractionTimerScreen>
                               horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
                             color: active
-                                ? AppColors.ember.withAlpha(32)
+                                ? context.inkAccent.withAlpha(32)
                                 : context.inkChip,
                             borderRadius: BorderRadius.circular(999),
                           ),
@@ -169,7 +169,7 @@ class _ContractionTimerScreenState extends ConsumerState<ContractionTimerScreen>
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
                               color: active
-                                  ? AppColors.ember
+                                  ? context.inkAccent
                                   : context.inkSecondary,
                             ),
                           ),
@@ -183,7 +183,7 @@ class _ContractionTimerScreenState extends ConsumerState<ContractionTimerScreen>
                               style: AppType.serif(
                                 56,
                                 color: active
-                                    ? AppColors.ember
+                                    ? context.inkAccent
                                     : context.inkPrimary,
                                 tabular: true,
                                 letterSpacing: -1.0,
@@ -218,8 +218,8 @@ class _ContractionTimerScreenState extends ConsumerState<ContractionTimerScreen>
                             : CupertinoIcons.info_circle,
                         size: 18,
                         color: isRegular
-                            ? AppColors.alertRed
-                            : AppColors.wheatGold,
+                            ? context.inkDanger
+                            : context.inkWarning,
                       ),
                       const SizedBox(width: 10),
                       Expanded(
@@ -231,10 +231,10 @@ class _ContractionTimerScreenState extends ConsumerState<ContractionTimerScreen>
                             fontSize: 12,
                             height: 1.5,
                             color: isRegular
-                                ? AppColors.alertRed
+                                ? context.inkDanger
                                 : (isDark
                                     ? AppColors.darkTextSecondary
-                                    : AppColors.textSecondary),
+                                    : context.inkSecondary),
                           ),
                         ),
                       ),
@@ -245,10 +245,10 @@ class _ContractionTimerScreenState extends ConsumerState<ContractionTimerScreen>
                 const SectionHeader(title: '宫缩明细'),
                 const SizedBox(height: 8),
                 if (logs.isEmpty)
-                  const GlassCard(
+                  GlassCard(
                     child: Text('暂无宫缩记录',
                         style: TextStyle(
-                            fontSize: 12.5, color: AppColors.textSecondary)),
+                            fontSize: 12.5, color: context.inkSecondary)),
                   )
                 else
                   GlassCard(
@@ -256,7 +256,7 @@ class _ContractionTimerScreenState extends ConsumerState<ContractionTimerScreen>
                         vertical: 12, horizontal: 16),
                     child: Column(
                       children: [
-                        const Padding(
+                        Padding(
                           padding: EdgeInsets.only(bottom: 8),
                           child: Row(
                             children: [
@@ -265,7 +265,7 @@ class _ContractionTimerScreenState extends ConsumerState<ContractionTimerScreen>
                                     style: TextStyle(
                                         fontWeight: FontWeight.w600,
                                         fontSize: 12,
-                                        color: AppColors.textSecondary)),
+                                        color: context.inkSecondary)),
                               ),
                               Expanded(
                                 child: Text('持续时间',
@@ -273,7 +273,7 @@ class _ContractionTimerScreenState extends ConsumerState<ContractionTimerScreen>
                                     style: TextStyle(
                                         fontWeight: FontWeight.w600,
                                         fontSize: 12,
-                                        color: AppColors.textSecondary)),
+                                        color: context.inkSecondary)),
                               ),
                               Expanded(
                                 child: Text('间隔时间',
@@ -281,7 +281,7 @@ class _ContractionTimerScreenState extends ConsumerState<ContractionTimerScreen>
                                     style: TextStyle(
                                         fontWeight: FontWeight.w600,
                                         fontSize: 12,
-                                        color: AppColors.textSecondary)),
+                                        color: context.inkSecondary)),
                               ),
                             ],
                           ),
@@ -311,9 +311,9 @@ class _ContractionTimerScreenState extends ConsumerState<ContractionTimerScreen>
                                   child: Text(
                                     _fmtSec(l.intervalSec),
                                     textAlign: TextAlign.end,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                         fontSize: 13,
-                                        color: AppColors.textSecondary),
+                                        color: context.inkSecondary),
                                   ),
                                 ),
                               ],

@@ -164,8 +164,8 @@ class _HealthMetricsScreenState extends ConsumerState<HealthMetricsScreen> {
       appBar: AppBar(title: const Text('体征曲线')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _showAddDialog,
-        backgroundColor: AppColors.primaryCoral,
-        foregroundColor: Colors.white,
+        backgroundColor: context.inkPillBg,
+        foregroundColor: context.inkPillFg,
         elevation: 4,
         icon: const Icon(CupertinoIcons.add, size: 18),
         label: const Text('记一笔',
@@ -203,8 +203,8 @@ class _HealthMetricsScreenState extends ConsumerState<HealthMetricsScreen> {
                               StatusPill(
                                 text:
                                     '孕前 ${config.preWeightKg!.toStringAsFixed(1)} kg',
-                                textColor: AppColors.sageGreen,
-                                bgColor: AppColors.sageSoft,
+                                textColor: context.inkSuccess,
+                                bgColor: context.inkChip,
                               ),
                           ],
                         ),
@@ -212,18 +212,18 @@ class _HealthMetricsScreenState extends ConsumerState<HealthMetricsScreen> {
                         if (config.preBmi != null)
                           Text(
                             '按孕前 BMI 参考，整个孕期建议总增重 ${minGain.toStringAsFixed(1)} ~ ${maxGain.toStringAsFixed(1)} kg',
-                            style: const TextStyle(
-                                fontSize: 11.5, color: AppColors.textSecondary),
+                            style: TextStyle(
+                                fontSize: 11.5, color: context.inkSecondary),
                           ),
                         const SizedBox(height: 16),
                         if (filtered.length < 2)
-                          const Padding(
+                          Padding(
                             padding: EdgeInsets.symmetric(vertical: 26),
                             child: Center(
                               child: Text(
                                 '记录 2 次及以上体重后将自动绘制趋势曲线',
                                 style: TextStyle(
-                                    color: AppColors.textSecondary,
+                                    color: context.inkSecondary,
                                     fontSize: 12),
                               ),
                             ),
@@ -240,18 +240,18 @@ class _HealthMetricsScreenState extends ConsumerState<HealthMetricsScreen> {
                   const SizedBox(height: 16),
                 ],
                 if (_selectedType == 'blood_sugar') ...[
-                  const GlassCard(
+                  GlassCard(
                     padding: EdgeInsets.all(14),
                     child: Row(
                       children: [
                         Icon(CupertinoIcons.info_circle,
-                            size: 17, color: AppColors.hazeBlue),
+                            size: 17, color: context.inkInfo),
                         SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             '妊娠期血糖参考：空腹 < 5.1 mmol/L，餐后 2 小时 < 6.7 mmol/L。',
                             style: TextStyle(
-                                fontSize: 12, color: AppColors.textSecondary),
+                                fontSize: 12, color: context.inkSecondary),
                           ),
                         ),
                       ],
@@ -262,10 +262,10 @@ class _HealthMetricsScreenState extends ConsumerState<HealthMetricsScreen> {
                 const SectionHeader(title: '历史记录'),
                 const SizedBox(height: 8),
                 if (filtered.isEmpty)
-                  const GlassCard(
+                  GlassCard(
                     child: Text('暂无记录，点击右下角「记一笔」开始吧。',
                         style: TextStyle(
-                            fontSize: 12.5, color: AppColors.textSecondary)),
+                            fontSize: 12.5, color: context.inkSecondary)),
                   )
                 else
                   GlassCard(
@@ -302,7 +302,7 @@ class _HealthMetricsScreenState extends ConsumerState<HealthMetricsScreen> {
                                                 fontSize: 15.5,
                                                 fontWeight: FontWeight.w700,
                                                 color: isHighSugar
-                                                    ? AppColors.alertRed
+                                                    ? context.inkDanger
                                                     : null,
                                               ),
                                             ),
@@ -311,11 +311,11 @@ class _HealthMetricsScreenState extends ConsumerState<HealthMetricsScreen> {
                                               StatusPill(
                                                 text: m.tag!,
                                                 textColor: isHighSugar
-                                                    ? AppColors.alertRed
-                                                    : AppColors.hazeBlue,
+                                                    ? context.inkDanger
+                                                    : context.inkInfo,
                                                 bgColor: isHighSugar
-                                                    ? AppColors.alertSoft
-                                                    : AppColors.hazeSoft,
+                                                    ? context.inkPeachSoft
+                                                    : context.inkChip,
                                               ),
                                             ],
                                           ],
@@ -323,9 +323,9 @@ class _HealthMetricsScreenState extends ConsumerState<HealthMetricsScreen> {
                                         const SizedBox(height: 3),
                                         Text(
                                           '${DateFormat('yyyy.MM.dd HH:mm').format(m.recordedAt)}${m.note != null ? ' · ${m.note}' : ''}',
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                               fontSize: 11.5,
-                                              color: AppColors.textSecondary),
+                                              color: context.inkSecondary),
                                         ),
                                       ],
                                     ),
@@ -333,7 +333,7 @@ class _HealthMetricsScreenState extends ConsumerState<HealthMetricsScreen> {
                                   IconButton(
                                     icon: const Icon(CupertinoIcons.trash,
                                         size: 17),
-                                    color: AppColors.textMuted,
+                                    color: context.inkMuted,
                                     onPressed: () => ref
                                         .read(bumpAppProvider.notifier)
                                         .deleteHealthMetric(m.id),
@@ -377,7 +377,7 @@ class _WeightLineChart extends StatelessWidget {
           show: true,
           drawVerticalLine: false,
           getDrawingHorizontalLine: (_) => FlLine(
-            color: AppColors.borderWarm.withAlpha(150),
+            color: context.inkHairline.withAlpha(150),
             strokeWidth: 0.8,
           ),
         ),
@@ -400,8 +400,8 @@ class _WeightLineChart extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(
                     DateFormat('MM.dd').format(metrics[idx].recordedAt),
-                    style: const TextStyle(
-                        fontSize: 10, color: AppColors.textSecondary),
+                    style: TextStyle(
+                        fontSize: 10, color: context.inkSecondary),
                   ),
                 );
               },
@@ -411,13 +411,13 @@ class _WeightLineChart extends StatelessWidget {
         lineBarsData: [
           LineChartBarData(
             spots: spots,
-            isCurved: true,
-            gradient: AppColors.heroGradient,
+            isCurved: false,
+            color: context.inkPillBg,
             barWidth: 3,
             dotData: const FlDotData(show: true),
             belowBarData: BarAreaData(
               show: true,
-              color: AppColors.primaryCoral.withAlpha(30),
+              color: context.inkPillBg.withAlpha(22),
             ),
           ),
         ],

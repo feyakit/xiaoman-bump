@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -129,9 +128,13 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
 
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scrollController.hasClients) {
+      if (mounted && _scrollController.hasClients) {
+        if (MediaQuery.disableAnimationsOf(context)) {
+          _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+          return;
+        }
         _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent + 120,
+          _scrollController.position.maxScrollExtent,
           duration: const Duration(milliseconds: 250),
           curve: Curves.easeOut,
         );
@@ -144,7 +147,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
     final appState = ref.watch(bumpAppProvider);
     final config = appState.config;
     final messages = appState.chatMessages;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+
 
     return Scaffold(
       extendBodyBehindAppBar: true,
@@ -194,12 +197,12 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    const Row(
+                                    Row(
                                       children: [
                                         Icon(
                                           CupertinoIcons.sparkles,
                                           size: 16,
-                                          color: AppColors.ember,
+                                          color: context.inkAccent,
                                         ),
                                         SizedBox(width: 6),
                                         Text(
@@ -207,7 +210,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
                                           style: TextStyle(
                                             fontSize: 12.5,
                                             fontWeight: FontWeight.w600,
-                                            color: AppColors.ember,
+                                            color: context.inkAccent,
                                           ),
                                         ),
                                       ],
@@ -335,26 +338,15 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
                                     MediaQuery.of(context).size.width * 0.8,
                               ),
                               decoration: BoxDecoration(
-                                gradient:
-                                    msg.isUser ? AppColors.heroGradient : null,
-                                color: msg.isUser
-                                    ? null
-                                    : (isDark
-                                        ? AppColors.darkCard.withAlpha(200)
-                                        : Colors.white.withAlpha(205)),
+                                color: msg.isUser ? context.inkPillBg : context.inkCard,
                                 borderRadius: BorderRadius.circular(18),
-                                border: msg.isUser
-                                    ? null
-                                    : Border.all(
-                                        color: Colors.white
-                                            .withAlpha(isDark ? 25 : 230),
-                                      ),
+                                border: msg.isUser ? null : Border.all(color: context.inkHairline),
                               ),
                               child: SelectableText(
                                 msg.text,
                                 style: TextStyle(
                                   fontSize: 13,
-                                  color: msg.isUser ? Colors.white : null,
+                                  color: msg.isUser ? context.inkPillFg : context.inkBody,
                                   height: 1.5,
                                 ),
                               ),
@@ -367,17 +359,15 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(24),
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                  child: Material(
+                    color: context.inkCard,
                     child: Container(
                       padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
                       decoration: BoxDecoration(
-                        color: isDark
-                            ? AppColors.darkCard.withAlpha(200)
-                            : Colors.white.withAlpha(205),
+                        color: context.inkCard,
                         borderRadius: BorderRadius.circular(24),
                         border: Border.all(
-                          color: Colors.white.withAlpha(isDark ? 28 : 235),
+                          color: context.inkHairline,
                         ),
                       ),
                       child: Row(
@@ -401,8 +391,8 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
                           ),
                           IconButton(
                             style: IconButton.styleFrom(
-                              backgroundColor: AppColors.primaryCoral,
-                              foregroundColor: Colors.white,
+                              backgroundColor: context.inkPillBg,
+                              foregroundColor: context.inkPillFg,
                             ),
                             onPressed:
                                 _loading ? null : () => _send(_controller.text),

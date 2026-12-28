@@ -126,10 +126,10 @@ class _EmergencyCardScreenState extends ConsumerState<EmergencyCardScreen> {
                                 color: context.inkPeachSoft,
                                 borderRadius: BorderRadius.circular(13),
                               ),
-                              child: const Icon(
+                              child: Icon(
                                 CupertinoIcons.phone_fill,
                                 size: 19,
-                                color: AppColors.ember,
+                                color: context.inkAccent,
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -252,8 +252,8 @@ class _EmergencyCardScreenState extends ConsumerState<EmergencyCardScreen> {
                           const SizedBox(width: 8),
                           IconButton(
                             tooltip: '复制号码',
-                            icon: const Icon(CupertinoIcons.doc_on_doc,
-                                size: 18, color: AppColors.primaryCoral),
+                            icon: Icon(CupertinoIcons.doc_on_doc,
+                                size: 18, color: context.inkAccent),
                             onPressed: () =>
                                 _copyText('产科急诊电话', _hospitalPhoneCtrl.text),
                           ),
@@ -275,8 +275,8 @@ class _EmergencyCardScreenState extends ConsumerState<EmergencyCardScreen> {
                           const SizedBox(width: 8),
                           IconButton(
                             tooltip: '复制号码',
-                            icon: const Icon(CupertinoIcons.doc_on_doc,
-                                size: 18, color: AppColors.primaryCoral),
+                            icon: Icon(CupertinoIcons.doc_on_doc,
+                                size: 18, color: context.inkAccent),
                             onPressed: () =>
                                 _copyText('紧急联系人电话', _partnerPhoneCtrl.text),
                           ),
@@ -353,9 +353,9 @@ class _WarningBullet extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Padding(
+        Padding(
           padding: EdgeInsets.only(top: 5),
-          child: Icon(CupertinoIcons.circle_fill, size: 6, color: AppColors.alertRed),
+          child: Icon(CupertinoIcons.circle_fill, size: 6, color: context.inkDanger),
         ),
         const SizedBox(width: 8),
         Expanded(
@@ -366,7 +366,7 @@ class _WarningBullet extends StatelessWidget {
               height: 1.45,
               color: isDark
                   ? AppColors.darkTextSecondary
-                  : AppColors.textSecondary,
+                  : context.inkSecondary,
             ),
           ),
         ),

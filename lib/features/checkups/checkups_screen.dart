@@ -186,9 +186,9 @@ class _CheckupsState extends ConsumerState<CheckupsScreen> {
                                                     .radio_button_checked_rounded,
                                             size: 18,
                                             color: item.isCompleted
-                                                ? AppColors.sageGreen
+                                                ? context.inkSuccess
                                                 : item == next
-                                                    ? AppColors.ember
+                                                    ? context.inkAccent
                                                     : context.inkMuted),
                                         const SizedBox(height: 3),
                                         Text('${item.weekNumber}周',

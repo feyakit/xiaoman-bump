@@ -52,7 +52,9 @@ List<Lab> labDrafts(String answer, DateTime at) {
     final name = parts[1], value = parts[2], unit = parts[3];
     if (!labNames.contains(name) ||
         !RegExp(r'^[<>=≤≥]?\d{1,12}(?:\.\d{1,10})?$').hasMatch(value) ||
-        !RegExp(r'^[A-Za-zµμ%/0-9.·^²³]{1,24}$').hasMatch(unit)) continue;
+        !RegExp(r'^[A-Za-zµμ%/0-9.·^²³]{1,24}$').hasMatch(unit)) {
+      continue;
+    }
     if (drafts.containsKey(name)) ambiguous.add(name);
     drafts[name] = Lab(const Uuid().v4(),name,unit,'',value,'',at);
   }

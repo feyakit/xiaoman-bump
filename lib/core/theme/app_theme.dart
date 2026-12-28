@@ -97,6 +97,11 @@ class AppType {
 
 extension AppInkContext on BuildContext {
   bool get isDarkMode => Theme.of(this).brightness == Brightness.dark;
+  Color get inkAccent => isDarkMode ? AppColors.tickRead : AppColors.ember;
+  Color get inkSuccess => isDarkMode ? const Color(0xFF96E6D0) : const Color(0xFF116356);
+  Color get inkWarning => isDarkMode ? const Color(0xFFFFCE8E) : const Color(0xFF8C500F);
+  Color get inkDanger => isDarkMode ? const Color(0xFFFFB7A9) : const Color(0xFFA23827);
+  Color get inkInfo => isDarkMode ? const Color(0xFFA3D6F6) : const Color(0xFF305F7A);
   Color get inkCanvas => isDarkMode ? AppColors.darkBg : AppColors.bgCream;
   Color get inkCard => isDarkMode ? AppColors.darkCard : AppColors.cardWhite;
   Color get inkChip => isDarkMode ? AppColors.darkChip : AppColors.surfaceTint;
@@ -132,8 +137,22 @@ class AppTheme {
         secondary: AppColors.ember,
         onSecondary: AppColors.bgCream,
         surface: AppColors.cardWhite,
+        surfaceContainerHigh: AppColors.cardWhite,
+        surfaceContainerHighest: AppColors.surfaceTint,
+        secondaryContainer: AppColors.surfaceTint,
+        onSecondaryContainer: AppColors.textPrimary,
+        primaryContainer: AppColors.surfaceTint,
+        onPrimaryContainer: AppColors.textPrimary,
         onSurface: AppColors.textPrimary,
         error: AppColors.alertRed,
+      ),
+      dialogTheme: const DialogThemeData(
+        backgroundColor: AppColors.cardWhite, surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(24))),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: AppColors.cardWhite, surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
       ),
       appBarTheme: AppBarTheme(
         backgroundColor: AppColors.bgCream,
@@ -214,11 +233,25 @@ class AppTheme {
       colorScheme: const ColorScheme.dark(
         primary: AppColors.darkTextPrimary,
         onPrimary: AppColors.darkBg,
-        secondary: AppColors.ember,
+        secondary: AppColors.tickRead,
         onSecondary: AppColors.darkBg,
         surface: AppColors.darkCard,
+        surfaceContainerHigh: AppColors.darkCard,
+        surfaceContainerHighest: AppColors.darkChip,
+        secondaryContainer: AppColors.darkChip,
+        onSecondaryContainer: AppColors.darkTextPrimary,
+        primaryContainer: AppColors.darkChip,
+        onPrimaryContainer: AppColors.darkTextPrimary,
         onSurface: AppColors.darkTextPrimary,
         error: AppColors.alertRed,
+      ),
+      dialogTheme: const DialogThemeData(
+        backgroundColor: AppColors.darkCard, surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(24))),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: AppColors.darkCard, surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
       ),
       appBarTheme: AppBarTheme(
         backgroundColor: AppColors.darkBg,

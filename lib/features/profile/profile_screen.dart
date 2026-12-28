@@ -546,8 +546,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           color: context.inkPeachSoft,
                           borderRadius: BorderRadius.circular(11),
                         ),
-                        child: const Icon(CupertinoIcons.phone_fill,
-                            size: 16, color: AppColors.ember),
+                        child: Icon(CupertinoIcons.phone_fill,
+                            size: 16, color: context.inkAccent),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -601,8 +601,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     children: [
                       _ProfileMenuRow(
                         icon: CupertinoIcons.cloud,
-                        iconColor: AppColors.hazeBlue,
-                        iconBg: AppColors.hazeSoft,
+                        iconColor: context.inkInfo,
+                        iconBg: context.inkChip,
                         title: '家庭同步、备份与 AI',
                         trailing: '设置',
                         onTap: () => context.push('/settings'),
@@ -620,8 +620,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                 color: AppColors.wheatSoft,
                                 borderRadius: BorderRadius.circular(10),
                               ),
-                              child: const Icon(CupertinoIcons.moon,
-                                  size: 17, color: AppColors.wheatGold),
+                              child: Icon(CupertinoIcons.moon,
+                                  size: 17, color: context.inkWarning),
                             ),
                             const SizedBox(width: 12),
                             const Expanded(
@@ -633,7 +633,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             ),
                             CupertinoSwitch(
                               value: config.darkMode,
-                              activeTrackColor: AppColors.primaryCoral,
+                              activeTrackColor: context.inkAccent,
                               onChanged: (v) => ref
                                   .read(bumpAppProvider.notifier)
                                   .updateConfig(config.copyWith(darkMode: v)),
@@ -644,8 +644,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       const Divider(height: 1),
                       _ProfileMenuRow(
                         icon: CupertinoIcons.arrow_down_circle,
-                        iconColor: AppColors.sageGreen,
-                        iconBg: AppColors.sageSoft,
+                        iconColor: context.inkSuccess,
+                        iconBg: context.inkChip,
                         title: AppUpdateService.preview ? '海湾体验版' : '检查在线更新',
                         trailing: _checkingUpdate
                             ? '检查中...'
@@ -728,11 +728,11 @@ class _ProfileMenuRow extends StatelessWidget {
             Text(
               trailing,
               style:
-                  const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  TextStyle(fontSize: 12, color: context.inkSecondary),
             ),
             const SizedBox(width: 4),
-            const Icon(CupertinoIcons.chevron_right,
-                size: 14, color: AppColors.textMuted),
+            Icon(CupertinoIcons.chevron_right,
+                size: 14, color: context.inkMuted),
           ],
         ),
       ),

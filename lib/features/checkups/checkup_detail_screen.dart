@@ -314,7 +314,7 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
                           ),
                           CupertinoSwitch(
                             value: item.isCompleted,
-                            activeTrackColor: AppColors.sageGreen,
+                            activeTrackColor: context.inkSuccess,
                             onChanged: (v) => ref
                                 .read(bumpAppProvider.notifier)
                                 .updateCheckup(item.copyWith(isCompleted: v)),
@@ -324,8 +324,8 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
                       const SizedBox(height: 4),
                       Text(
                         item.isCompleted ? '已完成本次产检' : '待完成（右侧开关可标记完成）',
-                        style: const TextStyle(
-                            fontSize: 11.5, color: AppColors.textSecondary),
+                        style: TextStyle(
+                            fontSize: 11.5, color: context.inkSecondary),
                       ),
                       const SizedBox(height: 10),
                       OutlinedButton.icon(
@@ -347,8 +347,8 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
                           ),
                           child: Row(
                             children: [
-                              const Icon(CupertinoIcons.info_circle,
-                                  size: 15, color: AppColors.wheatGold),
+                              Icon(CupertinoIcons.info_circle,
+                                  size: 15, color: context.inkWarning),
                               const SizedBox(width: 7),
                               Expanded(
                                 child: Text(
@@ -385,8 +385,8 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
                         child: StatusPill(
                           text:
                               '产检日期：${item.scheduledDate != null ? DateFormat('yyyy.MM.dd').format(item.scheduledDate!) : '点击设置'}',
-                          textColor: AppColors.primaryCoral,
-                          bgColor: AppColors.primarySoft,
+                          textColor: context.inkAccent,
+                          bgColor: context.inkPeachSoft,
                         ),
                       ),
                     ],
@@ -399,10 +399,10 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         '输入 B 超单数值（单位 mm），自动按医学 Hadlock 公式估算胎儿体重：',
                         style: TextStyle(
-                            fontSize: 11.5, color: AppColors.textSecondary),
+                            fontSize: 11.5, color: context.inkSecondary),
                       ),
                       const SizedBox(height: 10),
                       Row(
@@ -466,7 +466,7 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
                           width: double.infinity,
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: AppColors.sageSoft.withAlpha(210),
+                            color: context.inkChip.withAlpha(210),
                             borderRadius: BorderRadius.circular(13),
                           ),
                           child: Row(
@@ -477,18 +477,18 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
                                   children: [
                                     Text(
                                       '胎儿估重约 ${efw.round()} g（${(efw / 500).toStringAsFixed(2)} 斤）',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 14,
                                         fontWeight: FontWeight.w700,
-                                        color: AppColors.sageGreen,
+                                        color: context.inkSuccess,
                                       ),
                                     ),
                                     const SizedBox(height: 2),
-                                    const Text(
+                                    Text(
                                       '误差范围约 ±10%，仅供孕期参考，请以产科医生评估为准',
                                       style: TextStyle(
                                           fontSize: 10.5,
-                                          color: AppColors.textSecondary),
+                                          color: context.inkSecondary),
                                     ),
                                   ],
                                 ),
