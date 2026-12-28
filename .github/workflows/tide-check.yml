@@ -18,3 +18,47 @@ jobs:
       - run: flutter pub get --enforce-lockfile
       - run: flutter analyze --no-fatal-infos
       - run: flutter test --reporter expanded
+  preview:
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[tide-preview]')
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        if: runner.os == 'Linux'
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.38.9'
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - name: Android preview with separate application ID
+        if: runner.os == 'Linux'
+        env:
+          XIAOMAN_PREVIEW: '1'
+        run: |
+          flutter build apk --release --target-platform android-arm64 --dart-define=TIDE_PREVIEW=true
+          mkdir -p preview
+          cp build/app/outputs/flutter-apk/app-release.apk preview/xiaoman-tide-6.0.0-arm64.apk
+      - name: Unsigned iOS preview
+        if: runner.os == 'macOS'
+        run: |
+          flutter build ios --release --no-codesign --dart-define=TIDE_PREVIEW=true
+          mkdir -p preview Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry preview/xiaoman-tide-6.0.0-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v5
+        with:
+          name: tide-6.0.0-${{ runner.os }}-${{ github.run_number }}
+          path: preview/*
+          if-no-files-found: error
+          retention-days: 7

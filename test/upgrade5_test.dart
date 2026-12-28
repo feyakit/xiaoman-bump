@@ -1,6 +1,8 @@
 import 'package:xiaoman_bump/features/companion/extract.dart';
 import 'dart:convert';
 import 'dart:io';
+import 'package:xiaoman_bump/features/archive/labs.dart';
+import 'package:xiaoman_bump/core/models/models.dart' show CheckupItem;
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -140,7 +142,9 @@ void main() {
           }
         ]
       },
-      'checkups': []
+      'personal': {labKey:[Lab('id','样例','U','test','1.20','',DateTime(2026)).toJson()]},
+      'checkups': [CheckupItem(id:'c',weekNumber:8,title:'报告',description:'',
+        reportImagePaths:[a],aiAnalysis:'历史内容',analysisSource:a).toJson()]
     }, pass, target: 1)) {
       files.add(await File('${temp.path}/$index').writeAsBytes(bytes));
     }
@@ -150,6 +154,10 @@ void main() {
     expect(
         await MediaService.read(doc['diaryEntries'][0]['imagePaths'][0]), pic);
     expect(doc['medicine']['plans'][0]['photos'][0], b);
+    expect(Lab.read(doc['personal']).single.value, '1.20');
+    final restored = CheckupItem.fromJson(doc['checkups'][0]);
+    expect(restored.matchesReport, isTrue);
+    expect(await MediaService.read(restored.analysisSource!),pic);
     await expectLater(BackupService.restoreVolumes([files.first], pass),
         throwsFormatException);
   }, timeout: const Timeout(Duration(minutes: 2)));

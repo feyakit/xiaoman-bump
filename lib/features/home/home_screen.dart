@@ -66,7 +66,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 child: Text('另有 ${entries.length - 3} 项安排')),
               const SizedBox(height: 16),
               if (missed != null) ListTile(contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.history, color: AppColors.wheatGold),
+                leading: Icon(Icons.history, color: context.inkWarning),
                 title: Text(missed.title), subtitle: const Text('已过计划日期，待核对'),
                 onTap: () => context.push('/checkups/${missed.id}')),
               Material(color: context.inkChip, borderRadius: BorderRadius.circular(16),
@@ -208,9 +208,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                       : CupertinoIcons.circle),
                               size: 22,
                               color: isDone
-                                  ? AppColors.sageGreen
+                                  ? ctx.inkSuccess
                                   : (isCurrent
-                                      ? AppColors.ember
+                                      ? ctx.inkAccent
                                       : ctx.inkMuted),
                             ),
                             const SizedBox(width: 12),
@@ -260,9 +260,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
                                 color: isDone
-                                    ? AppColors.sageGreen
+                                    ? ctx.inkSuccess
                                     : (isCurrent
-                                        ? AppColors.ember
+                                        ? ctx.inkAccent
                                         : ctx.inkMuted),
                               ),
                             ),

@@ -148,14 +148,24 @@ class _Trend extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 16),
-    child: SizedBox(height: 110, child: LineChart(LineChartData(
+    child: Column(children: [
+      Row(children: [
+        for (final row in [rows.first, rows.last])
+          Expanded(child: Text(
+            '${DateFormat('MM.dd HH:mm').format(row.date)}\n${row.value} ${row.unit}',
+            textAlign: row == rows.first ? TextAlign.start : TextAlign.end,
+            style: TextStyle(fontSize: 13, height: 1.5, color: context.inkSecondary))),
+      ]),
+      const SizedBox(height: 12),
+      SizedBox(height: 110, child: LineChart(LineChartData(
       lineTouchData: const LineTouchData(enabled: false),
       titlesData: const FlTitlesData(show: false), borderData: FlBorderData(show: false),
       gridData: const FlGridData(show: false),
       lineBarsData: [LineChartBarData(color: context.inkPillBg, barWidth: 2,
         spots: [for (final l in rows) FlSpot(l.date.difference(rows.first.date).inMilliseconds.toDouble(),
             Lab.numeric(l.value)!)])],
-    ))));
+    ))),
+    ]));
 }
 
 class _Editor extends StatefulWidget {

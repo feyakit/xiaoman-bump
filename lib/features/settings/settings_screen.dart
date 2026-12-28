@@ -200,29 +200,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                   const Divider(height: 22),
                                   Row(
                                     children: [
-                                      const Expanded(
+                                      Expanded(
                                         child: Column(
                                           crossAxisAlignment:
                                               CrossAxisAlignment.start,
                                           children: [
-                                            Text('夜间深色模式',
+                                            const Text('夜间深色模式',
                                                 style: TextStyle(
                                                     fontSize: 13.5,
                                                     fontWeight:
                                                         FontWeight.w600)),
-                                            SizedBox(height: 2),
+                                            const SizedBox(height: 2),
                                             Text('夜里数胎动、记宫缩更护眼',
                                                 style: TextStyle(
                                                     fontSize: 11.5,
-                                                    color: AppColors
-                                                        .textSecondary)),
+                                                    color: context.inkSecondary)),
                                           ],
                                         ),
                                       ),
                                       CupertinoSwitch(
                                         value: config.darkMode,
                                         activeTrackColor:
-                                            AppColors.primaryCoral,
+                                            context.inkPillBg,
                                         onChanged: (v) => ref
                                             .read(bumpAppProvider.notifier)
                                             .updateConfig(
@@ -447,15 +446,15 @@ class _PresetPill extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5.5),
         decoration: BoxDecoration(
-          color: AppColors.primarySoft.withAlpha(190),
+          color: context.inkChip,
           borderRadius: BorderRadius.circular(999),
         ),
         child: Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 11.5,
             fontWeight: FontWeight.w600,
-            color: AppColors.primaryCoral,
+            color: context.inkPillBg,
           ),
         ),
       ),

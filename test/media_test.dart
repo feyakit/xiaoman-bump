@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:xiaoman_bump/features/archive/labs.dart';
 
 import 'package:crypto/crypto.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -202,6 +203,28 @@ void main() {
     expect(AiService.isReportResponse(result),isFalse);
   });
 
+  test('report response creates review drafts without guessing missing units', () async {
+    final file = await File('${sandbox.path}/sample.png').writeAsBytes(
+      img.encodePng(img.Image(width: 32, height: 32)));
+    String prompt = '';
+    server.listen((request) async {
+      final body = jsonDecode(await utf8.decoder.bind(request).join());
+      prompt = body['messages'][0]['content'][0]['text'];
+      request.response.headers.contentType = ContentType.json;
+      request.response.write(jsonEncode({'choices':[{'message':{
+        'content':'指标|HCG|>12.30|mIU/mL\n指标|孕酮|7|\n指标|头臀长|8|mm'
+      }}]}));
+      await request.response.close();
+    });
+    final answer = await AiService().analyzeCheckupReport(
+      config: PregnancyConfig.initial().copyWith(aiBaseUrl:url,aiApiKey:'test'),
+      checkupTitle:'样例报告',imagePath:file.path);
+    expect(prompt,contains('指标|项目|结果|单位'));
+    final rows = labDrafts(answer,DateTime(2026));
+    expect(rows.map((r) => r.name),['HCG','头臀长']);
+    expect(rows.first.value,'>12.30');
+    expect(rows.last.unit,'mm');
+  });
   test('AI sends a bounded JPEG without overwriting the report', () async {
     final original = img.encodePng(img.Image(width: 2400, height: 600));
     final file =

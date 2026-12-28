@@ -342,7 +342,7 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 11, vertical: 8),
                           decoration: BoxDecoration(
-                            color: AppColors.wheatSoft.withAlpha(200),
+                            color: context.inkPeachTint,
                             borderRadius: BorderRadius.circular(11),
                           ),
                           child: Row(
@@ -353,9 +353,9 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
                               Expanded(
                                 child: Text(
                                   '产检前准备：$prep',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12,
-                                    color: AppColors.textPrimary,
+                                    color: context.inkBody,
                                     fontWeight: FontWeight.w500,
                                   ),
                                 ),

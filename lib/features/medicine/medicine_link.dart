@@ -56,12 +56,12 @@ class MedicineLink extends ConsumerWidget {
                                         ? Icons.schedule_outlined
                                         : Icons.notifications_off_outlined,
                                     color: msg.startsWith('非精确')
-                                        ? AppColors.wheatGold
-                                        : AppColors.ember))),
+                                        ? context.inkWarning
+                                        : context.inkAccent))),
               if (low > 0)
                 Text('$low 项库存少',
                     style:
-                        const TextStyle(color: AppColors.ember, fontSize: 12)),
+                        TextStyle(color: context.inkAccent, fontSize: 12)),
               Icon(
                   box.plans.isEmpty
                       ? Icons.add_circle_outline
