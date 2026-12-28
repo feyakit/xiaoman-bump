@@ -3,6 +3,7 @@ name: Build Android APK
 on:
   workflow_dispatch:
   push:
+    branches: [main]
     tags:
       - 'v*'
 
@@ -11,6 +12,7 @@ permissions:
 
 jobs:
   build-android:
+    if: github.ref != 'refs/heads/main' || github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Release Android v6.0.0 from Tide'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -98,6 +100,51 @@ jobs:
         with:
           name: xiaoman-bump-${{ steps.ver.outputs.version_tag }}-arm64-apk
           path: build/app/outputs/flutter-apk/${{ steps.ver.outputs.apk_name }}
+
+      - name: Verify upgrade from the published Android app
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          APK="build/app/outputs/flutter-apk/${{ steps.ver.outputs.apk_name }}"
+          OLD="$RUNNER_TEMP/previous.apk"
+          curl -fsSL --retry 3 https://github.com/feyakit/xiaoman-bump/releases/download/v5.3.1/xiaoman-bump-v5.3.1-arm64.apk -o "$OLD"
+          echo "0f31ade51f7d122c403d97940759b397d893aee3ff8b507ff466fea2180949e1  $OLD" | sha256sum -c -
+          TOOLS=$(dirname "$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)")
+          cert() { "$TOOLS/apksigner" verify --print-certs "$1" | grep 'certificate SHA-256 digest:'; }
+          test "$(cert "$OLD")" = "$(cert "$APK")"
+          for file in "$OLD" "$APK"; do
+            "$TOOLS/aapt" dump badging "$file" > "$file.txt"
+            grep "^package: name='com.xiaomanbump.xiaoman_bump.v4' " "$file.txt"
+          done
+          code() { sed -n "s/^package: .*versionCode='\\([0-9]*\\)'.*/\\1/p" "$1.txt"; }
+          test "$(code "$APK")" -gt "$(code "$OLD")"
+          test "$(code "$APK")" = 60000
+          grep "^package: .*versionName='6.0.0'" "$APK.txt"
+
+      - name: Publish verified Android release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="v6.0.0"
+          APK="build/app/outputs/flutter-apk/${{ steps.ver.outputs.apk_name }}"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = v5.3.1
+          gh release create "$TAG" "$APK" --target "$GITHUB_SHA" --draft --title "小满孕记 6.0.0 · 潮汐" --notes "全新首页与日程，新增检查指标趋势、报告识别草稿和家庭协作入口。优化深色模式、跨日用药提醒和大字号布局。支持 Android ARM64 正式版覆盖升级，建议先做加密备份。无需卸载旧版。"
+          gh release edit "$TAG" --draft=false --latest
+          expected=$(sha256sum "$APK" | cut -d' ' -f1)
+          for i in {1..18}; do
+            if curl -fsSL "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/latest" -o "$RUNNER_TEMP/latest.json" &&
+              jq -e --arg digest "sha256:$expected" --arg name "$(basename "$APK")" --argjson size "$(stat -c%s "$APK")" '.tag_name == "v6.0.0" and (.assets | any(.name == $name and .size == $size and .digest == $digest))' "$RUNNER_TEMP/latest.json"; then
+              url=$(jq -r '.assets[] | select(.name | endswith(".apk")) | .browser_download_url' "$RUNNER_TEMP/latest.json")
+              curl -fsSL --retry 3 "$url" -o "$RUNNER_TEMP/verified.apk"
+              cmp "$APK" "$RUNNER_TEMP/verified.apk"
+              echo "Verified public Android update: $url $expected"
+              exit 0
+            fi
+            sleep 10
+          done
+          exit 1
 
       - name: Publish APK to GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
