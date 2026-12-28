@@ -196,7 +196,7 @@ class _KickCounterScreenState extends ConsumerState<KickCounterScreen>
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
                           color: context.inkSecondary,
-                          fontFeatures: [FontFeature.tabularFigures()],
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                       const SizedBox(height: 22),

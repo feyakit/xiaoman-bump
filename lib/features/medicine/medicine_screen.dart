@@ -89,17 +89,20 @@ class _MedicineState extends ConsumerState<MedicineScreen> {
     Reminders.action = null;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
+      final now = DateTime.now();
+      final slots = box.forNotification(response.id, now);
       setState(() {
         tab = 0;
-        selected = null;
+        selected = slots.isEmpty || dayDiff(slots.first.due, now) == 0
+            ? null : dayOf(slots.first.due);
       });
-      final now = DateTime.now();
-      final slots = box.on(now).where((slot) {
-        final t = slot.due.millisecondsSinceEpoch ~/ 60000;
-        return slot.pending &&
-            (t == response.id || slot.med.followUp && t + 15 == response.id);
-      }).toList();
-      if (slots.length != 1) return;
+      if (slots.length != 1) {
+        if (slots.length > 1) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('同一提醒对应多项计划，请分别核对，未自动打卡。')));
+        }
+        return;
+      }
       final d = slots.single;
       if (response.actionId == 'taken') {
         await mark(d, DoseState.taken);
@@ -174,8 +177,8 @@ class _MedicineState extends ConsumerState<MedicineScreen> {
                               children: [
                             if (warn.isNotEmpty)
                               Text(warn,
-                                  style: const TextStyle(
-                                      color: AppColors.alertRed)),
+                                  style: TextStyle(
+                                      color: context.inkDanger)),
                             Text('${d.med.name} · ${d.med.dose}'),
                             Text('计划 ${_date(d.planned)}'),
                             const SizedBox(height: 12),
@@ -201,8 +204,8 @@ class _MedicineState extends ConsumerState<MedicineScreen> {
                                 },
                                 label: Text('实际 ${_date(timestamp)}')),
                             if (timestamp.isAfter(DateTime.now()))
-                              const Text('实际时间不能晚于现在',
-                                  style: TextStyle(color: AppColors.alertRed))
+                              Text('实际时间不能晚于现在',
+                                  style: TextStyle(color: context.inkDanger))
                             else
                               const Text('请只登记已经发生的服用。',
                                   style: TextStyle(fontSize: 13))
@@ -289,7 +292,7 @@ class _MedicineState extends ConsumerState<MedicineScreen> {
               Text(past ? '待确认' : '稍后',
                   style: TextStyle(
                       fontSize: 12,
-                      color: past ? AppColors.ember : context.inkSecondary)),
+                      color: past ? context.inkAccent : context.inkSecondary)),
             if (!d.pending)
               TextButton(
                   onPressed: () => mark(d, null), child: const Text('撤销'))
@@ -373,7 +376,7 @@ class _MedicineState extends ConsumerState<MedicineScreen> {
             Text(
                 '剩余 ${med.stock} ${med.unit}${med.lowStock ? '  ·  库存不足，请核对' : ''}',
                 style: TextStyle(
-                    color: med.lowStock ? AppColors.ember : context.inkBody)),
+                    color: med.lowStock ? context.inkAccent : context.inkBody)),
           if (med.cycleOff > 0)
             Text('连续 ${med.cycleOn} 天，暂停 ${med.cycleOff} 天'),
           if (med.runsOut(box, DateTime.now()) case final date?)
@@ -384,7 +387,7 @@ class _MedicineState extends ConsumerState<MedicineScreen> {
                 '有效期至 ${DateFormat('yyyy.MM.dd').format(med.expiry!)}${remaining < 0 ? '  ·  已过期' : remaining <= 14 ? '  ·  即将到期' : ''}',
                 style: TextStyle(
                     color:
-                        remaining <= 14 ? AppColors.ember : context.inkBody)),
+                        remaining <= 14 ? context.inkAccent : context.inkBody)),
           Row(children: [
             TextButton(onPressed: () => edit(med), child: const Text('编辑')),
             TextButton(onPressed: () => restock(med), child: const Text('补库存')),
@@ -407,7 +410,7 @@ class _MedicineState extends ConsumerState<MedicineScreen> {
     final b = ref.watch(bumpAppProvider.select((s) => s.medicine));
     final now = DateTime.now();
     final day = selected ?? now;
-    final rows = b.on(day);
+    final rows = b.on(day).where((d) => dayDiff(d.due,day) == 0).toList();
     final logs = b.logs.values.toList()
       ..sort((a, b) => b.recorded.compareTo(a.recorded));
     final taken = rows.where((d) => d.log?.status == DoseState.taken).length;

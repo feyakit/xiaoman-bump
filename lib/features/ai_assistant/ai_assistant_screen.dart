@@ -204,7 +204,7 @@ class _AiAssistantScreenState extends ConsumerState<AiAssistantScreen> {
                                           size: 16,
                                           color: context.inkAccent,
                                         ),
-                                        SizedBox(width: 6),
+                                        const SizedBox(width: 6),
                                         Text(
                                           '小满助手',
                                           style: TextStyle(

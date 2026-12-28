@@ -191,9 +191,9 @@ class MemoryBookScreen extends ConsumerWidget {
                                 ],
                               ),
                               borderRadius: BorderRadius.circular(18),
-                              border: const Border(
+                              border: Border(
                                 left: BorderSide(
-                                  color: AppColors.ember,
+                                  color: context.inkAccent,
                                   width: 2.5,
                                 ),
                               ),

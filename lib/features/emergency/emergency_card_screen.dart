@@ -354,7 +354,7 @@ class _WarningBullet extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: EdgeInsets.only(top: 5),
+          padding: const EdgeInsets.only(top: 5),
           child: Icon(CupertinoIcons.circle_fill, size: 6, color: context.inkDanger),
         ),
         const SizedBox(width: 8),

@@ -267,6 +267,25 @@ class PillBox {
     return PillBox(plans: put(med.change(stock: stock)).plans, logs: updated);
   }
 
+  // Notification IDs encode the delivery minute. A follow-up can belong
+  // to yesterday and delayed doses may appear on both calendar days.
+  List<Dose> forNotification(int? minute, DateTime now) {
+    if (minute == null) return [];
+    final current = now.millisecondsSinceEpoch ~/ 60000;
+    if (minute > current || current - minute > 1440) return [];
+    final sent = DateTime.fromMillisecondsSinceEpoch(minute * 60000);
+    final matches = <String,Dose>{};
+    for (final day in [sent,DateTime(sent.year,sent.month,sent.day - 1)]) {
+      for (final slot in on(day)) {
+        final due = slot.due.millisecondsSinceEpoch ~/ 60000;
+        if (slot.pending && (due == minute || slot.med.followUp && due + 15 == minute)) {
+          matches[slot.key] = slot;
+        }
+      }
+    }
+    return matches.values.toList();
+  }
+
   /// Notifications sharing a minute open the same grouped daily schedule.
   List<DateTime> notifications(DateTime now, {int capacity = 60}) {
     if (!plans.any((p) => p.enabled)) return [];

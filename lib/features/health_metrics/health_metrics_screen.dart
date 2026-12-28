@@ -33,6 +33,13 @@ class _HealthMetricsScreenState extends ConsumerState<HealthMetricsScreen> {
   }
 
   Future<void> _showAddDialog() async {
+    final form = GlobalKey<FormState>();
+    bool saving = false;
+    String? failure;
+    String? validate(String? text) {
+      final number = double.tryParse(text?.trim() ?? '');
+      return number == null || !number.isFinite || number <= 0 ? '请输入大于 0 的有效数值' : null;
+    }
     final primaryCtrl = TextEditingController();
     final secondaryCtrl = TextEditingController();
     final noteCtrl = TextEditingController();
@@ -46,7 +53,8 @@ class _HealthMetricsScreenState extends ConsumerState<HealthMetricsScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => SingleChildScrollView(
+        builder: (ctx, setModalState) => Form(
+          key: form, child: SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(
             20,
             20,
@@ -82,7 +90,8 @@ class _HealthMetricsScreenState extends ConsumerState<HealthMetricsScreen> {
                 ),
                 const SizedBox(height: 12),
               ],
-              TextField(
+              TextFormField(
+                validator: validate,
                 controller: primaryCtrl,
                 autofocus: true,
                 keyboardType:
@@ -97,7 +106,8 @@ class _HealthMetricsScreenState extends ConsumerState<HealthMetricsScreen> {
               ),
               if (_selectedType == 'blood_pressure') ...[
                 const SizedBox(height: 10),
-                TextField(
+                TextFormField(
+                  validator: validate,
                   controller: secondaryCtrl,
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
@@ -110,20 +120,17 @@ class _HealthMetricsScreenState extends ConsumerState<HealthMetricsScreen> {
                 controller: noteCtrl,
                 decoration: const InputDecoration(labelText: '备注（选填）'),
               ),
+              if (failure != null) Text(failure!, style: TextStyle(color: ctx.inkDanger)),
               const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
-                  onPressed: () async {
-                    final v1 = double.tryParse(primaryCtrl.text.trim());
-                    if (v1 == null || !v1.isFinite || v1 <= 0) return;
+                  onPressed: saving ? null : () async {
+                    if (saving || !form.currentState!.validate()) return;
+                    setModalState(() { saving = true; failure = null; });
+                    final v1 = double.parse(primaryCtrl.text.trim());
                     final v2 = _selectedType == 'blood_pressure'
-                        ? double.tryParse(secondaryCtrl.text.trim())
-                        : null;
-                    if (_selectedType == 'blood_pressure' &&
-                        (v2 == null || !v2.isFinite || v2 <= 0)) {
-                      return;
-                    }
+                        ? double.parse(secondaryCtrl.text.trim()) : null;
                     final metric = HealthMetric(
                       id: const Uuid().v4(),
                       metricType: _selectedType,
@@ -135,17 +142,24 @@ class _HealthMetricsScreenState extends ConsumerState<HealthMetricsScreen> {
                           ? null
                           : noteCtrl.text.trim(),
                     );
-                    await ref
-                        .read(bumpAppProvider.notifier)
-                        .addHealthMetric(metric);
-                    if (ctx.mounted) Navigator.pop(ctx);
+                    try {
+                      await ref.read(bumpAppProvider.notifier).addHealthMetric(metric);
+                      if (ctx.mounted) Navigator.pop(ctx);
+                    } catch (_) {
+                      if (ctx.mounted) {
+                        setModalState(() {
+                          failure = '保存失败，请检查设备剩余空间后重试';
+                          saving = false;
+                        });
+                      }
+                    }
                   },
-                  child: const Text('保存记录'),
+                  child: Text(saving ? '正在保存…' : '保存记录'),
                 ),
               ),
             ],
           ),
-        ),
+        )),
       ),
     );
   }
@@ -193,8 +207,7 @@ class _HealthMetricsScreenState extends ConsumerState<HealthMetricsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Wrap(spacing: 12, runSpacing: 6,
                           children: [
                             const Text('体重变化趋势',
                                 style: TextStyle(
@@ -218,7 +231,7 @@ class _HealthMetricsScreenState extends ConsumerState<HealthMetricsScreen> {
                         const SizedBox(height: 16),
                         if (filtered.length < 2)
                           Padding(
-                            padding: EdgeInsets.symmetric(vertical: 26),
+                            padding: const EdgeInsets.symmetric(vertical: 26),
                             child: Center(
                               child: Text(
                                 '记录 2 次及以上体重后将自动绘制趋势曲线',
@@ -241,12 +254,12 @@ class _HealthMetricsScreenState extends ConsumerState<HealthMetricsScreen> {
                 ],
                 if (_selectedType == 'blood_sugar') ...[
                   GlassCard(
-                    padding: EdgeInsets.all(14),
+                    padding: const EdgeInsets.all(14),
                     child: Row(
                       children: [
                         Icon(CupertinoIcons.info_circle,
                             size: 17, color: context.inkInfo),
-                        SizedBox(width: 8),
+                        const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             '妊娠期血糖参考：空腹 < 5.1 mmol/L，餐后 2 小时 < 6.7 mmol/L。',

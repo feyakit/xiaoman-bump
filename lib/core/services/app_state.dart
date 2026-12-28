@@ -536,7 +536,14 @@ class BumpAppNotifier extends StateNotifier<BumpAppState> {
     final updated = [metric, ...state.healthMetrics]
       ..sort((a, b) => b.recordedAt.compareTo(a.recordedAt));
     state = state.copyWith(healthMetrics: updated);
-    await _persist();
+    try {
+      await _persist();
+    } catch (_) {
+      if (mounted && identical(state.healthMetrics, updated)) {
+        state = state.copyWith(healthMetrics: updated.where((m) => m.id != metric.id).toList());
+      }
+      rethrow;
+    }
   }
 
   Future<void> deleteHealthMetric(String id) async {

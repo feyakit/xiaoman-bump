@@ -257,7 +257,7 @@ class _ContractionTimerScreenState extends ConsumerState<ContractionTimerScreen>
                     child: Column(
                       children: [
                         Padding(
-                          padding: EdgeInsets.only(bottom: 8),
+                          padding: const EdgeInsets.only(bottom: 8),
                           child: Row(
                             children: [
                               Expanded(

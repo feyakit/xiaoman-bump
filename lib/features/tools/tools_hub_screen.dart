@@ -278,7 +278,7 @@ class _ToolsHubScreenState extends ConsumerState<ToolsHubScreen> {
             const SizedBox(height: 12),
             if (kicks.isEmpty)
               Padding(
-                padding: EdgeInsets.symmetric(vertical: 16),
+                padding: const EdgeInsets.symmetric(vertical: 16),
                 child: Text(
                   '孕 28 周后建议早中晚各数 1 小时，每小时有效胎动 3~5 次以上通常为正常。',
                   style: TextStyle(
@@ -329,10 +329,10 @@ class _ToolsHubScreenState extends ConsumerState<ToolsHubScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('血糖与血压监测',
+                      const Text('血糖与血压监测',
                           style: TextStyle(
                               fontSize: 15, fontWeight: FontWeight.w700)),
-                      SizedBox(height: 2),
+                      const SizedBox(height: 2),
                       Text('空腹 < 5.1 · 餐后2h < 6.7 · 血压 < 140/90',
                           style: TextStyle(
                               fontSize: 11.5, color: context.inkSecondary)),
@@ -354,7 +354,7 @@ class _ToolsHubScreenState extends ConsumerState<ToolsHubScreen> {
             const SizedBox(height: 12),
             if (sugarsAndBp.isEmpty)
               Padding(
-                padding: EdgeInsets.symmetric(vertical: 16),
+                padding: const EdgeInsets.symmetric(vertical: 16),
                 child: Text(
                   '暂无血糖或血压记录，点击右上角即可录入并自动对比妊娠期医学参考阈值。',
                   style: TextStyle(
@@ -427,7 +427,7 @@ class _ToolsHubScreenState extends ConsumerState<ToolsHubScreen> {
           ),
           if (contractions.isEmpty)
             Padding(
-              padding: EdgeInsets.only(top: 16, bottom: 8),
+              padding: const EdgeInsets.only(top: 16, bottom: 8),
               child: Text(
                 '孕晚期出现假性宫缩或规律阵痛时，点击「去计时」自动记录每次持续时间与间隔。',
                 style: TextStyle(

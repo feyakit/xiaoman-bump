@@ -220,10 +220,10 @@ class _ChecklistAndDiaryScreenState
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('待产包与日记',
+                          const Text('待产包与日记',
                               style: TextStyle(
                                   fontSize: 18, fontWeight: FontWeight.w700)),
-                          SizedBox(height: 1),
+                          const SizedBox(height: 1),
                           Text('共享待产包与孕期时光',
                               style: TextStyle(
                                   fontSize: 11.5,
@@ -391,10 +391,9 @@ class _ChecklistAndDiaryScreenState
                                                   ),
                                                   Text(
                                                     '${_categories[item.category] ?? ''} · 数量 ${item.quantity}',
-                                                    style: const TextStyle(
+                                                    style: TextStyle(
                                                         fontSize: 11,
-                                                        color: AppColors
-                                                            .textSecondary),
+                                                        color: context.inkSecondary),
                                                   ),
                                                 ],
                                               ),
@@ -422,7 +421,7 @@ class _ChecklistAndDiaryScreenState
                       )
                     : appState.diaryEntries.isEmpty
                         ? Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 20),
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
                             child: Center(
                               child: GlassCard(
                                 child: Column(
@@ -430,7 +429,7 @@ class _ChecklistAndDiaryScreenState
                                   children: [
                                     Icon(CupertinoIcons.book,
                                         size: 30, color: context.inkMuted),
-                                    SizedBox(height: 8),
+                                    const SizedBox(height: 8),
                                     Text(
                                       '还没有孕期日记，点右上角「+」记录第一篇吧',
                                       style: TextStyle(
@@ -497,7 +496,7 @@ class _ChecklistAndDiaryScreenState
                                                     width: 92,
                                                     height: 92,
                                                     color:
-                                                        AppColors.surfaceTint,
+                                                        context.inkChip,
                                                     alignment: Alignment.center,
                                                     child: const Icon(
                                                         CupertinoIcons.photo),

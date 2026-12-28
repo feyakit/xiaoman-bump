@@ -83,7 +83,7 @@ class _FoodGuideScreenState extends State<FoodGuideScreen> {
                 ),
               ),
               SizedBox(
-                height: 36,
+                height: 24 + MediaQuery.textScalerOf(context).scale(16) * 1.4,
                 child: ListView.separated(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   scrollDirection: Axis.horizontal,
@@ -95,6 +95,7 @@ class _FoodGuideScreenState extends State<FoodGuideScreen> {
                     return SpringTap(
                       onTap: () => setState(() => _selectedCat = cat),
                       child: AnimatedContainer(
+                        alignment: Alignment.center,
                         duration: motion(context, 200),
                         curve: Curves.easeOutCubic,
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
@@ -125,8 +126,8 @@ class _FoodGuideScreenState extends State<FoodGuideScreen> {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(22, 10, 22, 4),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween, spacing: 8, runSpacing: 4,
                   children: [
                     Text(
                       '共 ${filtered.length} 种常见食物',

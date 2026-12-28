@@ -13,6 +13,7 @@ import 'package:xiaoman_bump/features/health_metrics/health_metrics_screen.dart'
 import 'package:xiaoman_bump/features/checklist/checklist_and_diary_screen.dart';
 import 'package:xiaoman_bump/features/food_guide/food_guide_screen.dart';
 import 'memory_store.dart';
+import 'package:xiaoman_bump/features/medicine/medicine.dart';
 import 'sync_test.dart' show FakeCloud;
 
 class Device extends MemoryStore {
@@ -70,6 +71,35 @@ void main() {
     expect(Lab.read(b.state.personal).single.toJson(),sample.toJson());
     expect(b.state.checkups.single.aiAnalysis,'历史内容');
     expect(b.state.checkups.single.reportImagePaths,['old.jpg']);
+  });
+  test('midnight follow-ups, stale taps and grouped notifications', () {
+    final start = DateTime(2026,2,1);
+    final next = DateTime(2026,2,2,0,10);
+    final minute = next.millisecondsSinceEpoch ~/ 60000;
+    final box = PillBox(plans:[Medicine(id:'a',name:'a',dose:'1',times:[1435],
+      start:start,end:start,followUp:true)]);
+    final dose = box.forNotification(minute,next).single;
+    expect(dose.planned,DateTime(2026,2,1,23,55));
+    expect(box.forNotification(minute,next.add(const Duration(days:2))),isEmpty);
+    expect(box.record(dose,DoseState.taken,next).forNotification(minute,next),isEmpty);
+    final grouped = box.put(Medicine(id:'b',name:'b',dose:'1',times:[10],start:next));
+    expect(grouped.forNotification(minute,next),hasLength(2));
+    final delayed = box.record(dose,DoseState.delayed,dose.planned,delay:15);
+    expect(delayed.forNotification(minute,next).single.key,dose.key);
+  });
+  testWidgets('invalid metric input remains editable', (tester) async {
+    await tester.pumpWidget(ProviderScope(overrides:[storeProvider.overrideWithValue(Device())],
+      child:MaterialApp(theme:AppTheme.light(),home:const HealthMetricsScreen(add:'weight'))));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).first,'-1');
+    await tester.tap(find.text('保存记录'));
+    await tester.pumpAndSettle();
+    expect(find.text('请输入大于 0 的有效数值'),findsOneWidget);
+    await tester.enterText(find.byType(TextFormField).first,'61.2');
+    await tester.tap(find.text('保存记录'));
+    await tester.pumpAndSettle();
+    expect(find.text('保存记录'),findsNothing);
+    await tester.pumpWidget(const SizedBox());
   });
   for (final page in const <Widget>[
     KickCounterScreen(), ContractionTimerScreen(), HealthMetricsScreen(),

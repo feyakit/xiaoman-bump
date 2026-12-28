@@ -303,6 +303,7 @@ class _XiaoManAppState extends ConsumerState<XiaoManApp> {
     if (first && isInitialized) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
+          if (Reminders.action != null) _openMedicine();
           Reminders.sync(ref.read(bumpAppProvider).medicine);
           ref.read(bumpAppProvider.notifier).scheduleVisits();
         }
