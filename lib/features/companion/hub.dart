@@ -282,6 +282,10 @@ class _Hub extends ConsumerState<Hub> {
                       child: const Text('添加协作任务'))
                 ]),
                 panel('共享日记', [
+                  for (final entry in s.diaryEntries.where((e) => e.content.startsWith('用药打卡 · ')).take(1))
+                    ListTile(contentPadding: EdgeInsets.zero,
+                      title: const Text('最近分享的打卡记录'),
+                      subtitle: Text(entry.content, maxLines: 4, overflow: TextOverflow.ellipsis)),
                   const Text('下列内容经你确认后写入日记，家庭同步时会共享。'),
                   Wrap(spacing: 8, children: [
                     for (final (label, value) in [

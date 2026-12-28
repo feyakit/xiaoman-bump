@@ -190,8 +190,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                           .updateConfig(
                                             config.copyWith(
                                               role: role,
-                                              nickname:
-                                                  role == 'mom' ? '准妈妈' : '准爸爸',
+                                              nickname: const ['准爸爸', '准妈妈'].contains(config.nickname)
+                                                  ? (role == 'mom' ? '准妈妈' : '准爸爸')
+                                                  : config.nickname,
                                             ),
                                           );
                                     },

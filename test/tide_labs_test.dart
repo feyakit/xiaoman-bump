@@ -30,6 +30,9 @@ void main() {
     const visit = CheckupItem(id:'1',weekNumber:8,title:'A',description:'',
       reportImagePaths:['a'],aiAnalysis:'result',analysisSource:'a');
     expect(CheckupItem.fromJson(visit.toJson()).matchesReport,isTrue);
+    final relocated = CheckupItem.fromJson({...visit.toJson(),'reportImagePaths':['restored']});
+    expect(relocated.matchesReport,isTrue);
+    expect(CheckupItem.fromJson({...visit.toJson(),'analysisImageIndex':9}).matchesReport,isFalse);
     expect(visit.copyWith(reportImagePaths:['a','b']).matchesReport,isFalse);
     expect(visit.copyWith(aiAnalysis:'unknown').matchesReport,isFalse);
   });

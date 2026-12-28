@@ -216,7 +216,7 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
                   MediaService.thumbnail(item.reportImagePaths.last, width: 220, height: 150, fit: BoxFit.contain),
                   const SizedBox(height: 12),
                   Text(
-                    '将向 ${Uri.tryParse(config.aiBaseUrl)?.host ?? ''} 发送压缩后的最后一张图片、孕周和项目名称。请先遮挡姓名、证件号码及条码。AI 解读可能出错，请以医生意见为准。'),
+                    '将向 ${Uri.tryParse(config.aiBaseUrl)?.host ?? ''} 发送压缩后的最后一张图片、孕周和项目名称。请先遮挡姓名、证件号码及条码。解读会存入产检记录，家庭同步后家人可见。单独保存的个人指标不参与同步。AI 解读可能出错，请以医生意见为准。'),
                 ]),
                 actions: [
                   TextButton(
@@ -234,6 +234,11 @@ class _CheckupDetailScreenState extends ConsumerState<CheckupDetailScreen> {
       imagePath: item.reportImagePaths.last,
     );
     if (!mounted) return;
+    if (!AiService.isReportResponse(result)) {
+      setState(() => _analyzing = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result)));
+      return;
+    }
     final latest = ref
         .read(bumpAppProvider)
         .checkups

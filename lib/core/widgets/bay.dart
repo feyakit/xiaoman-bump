@@ -19,15 +19,34 @@ class Bay extends StatelessWidget {
           height: height,
           width: double.infinity,
           child: Stack(fit: StackFit.expand, children: [
-            RepaintBoundary(
-                child: TweenAnimationBuilder<double>(
-                    key: ValueKey(week),
-                    duration: motion(context, 1350),
-                    tween: Tween(begin: 0, end: 1),
-                    builder: (_, t, child) => CustomPaint(
-                        painter: BayPainter(context.isDarkMode, week, t)))),
+            RepaintBoundary(child: TideArtwork(week)),
+            DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
+              colors: [context.inkCanvas.withAlpha(210), context.inkCanvas.withAlpha(0)],
+              stops: const [.15,.72]))),
             child,
           ])));
+}
+
+class TideArtwork extends StatelessWidget {
+  final int week;
+  const TideArtwork(this.week, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = context.isDarkMode;
+    final hour = DateTime.now().hour;
+    final tint = dark ? const Color(0xcc061d31)
+        : hour < 6 || hour >= 20 ? const Color(0x20395692)
+        : hour >= 17 ? const Color(0x24ff965d)
+        : hour < 11 ? const Color(0x0fffdf98) : Colors.transparent;
+    return ClipRect(child: TweenAnimationBuilder<double>(
+        key: ValueKey(week), duration: motion(context, 1400),
+        tween: Tween(begin: 1.035, end: 1), curve: Curves.easeOutCubic,
+        builder: (_, scale, child) => Transform.scale(scale: scale, alignment: Alignment.centerRight, child: child),
+        child: Image.asset('assets/tide/bay.webp',
+        fit: BoxFit.cover, alignment: Alignment.centerRight, excludeFromSemantics: true,
+        color: tint, colorBlendMode: BlendMode.srcOver)));
+  }
 }
 
 class BayPainter extends CustomPainter {

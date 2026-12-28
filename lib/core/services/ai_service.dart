@@ -93,6 +93,8 @@ class AiService {
     return '${code ?? ''} $reason'.trim();
   }
 
+  static bool isReportResponse(String result) => result.endsWith(_disclaimer);
+
   static const String _disclaimer =
       '\n\n---\n*提示：以上 AI 内容仅供信息整理与科普参考，不构成医疗诊断，请以产科医生意见为准。*';
 

@@ -8,6 +8,7 @@ import '../../core/models/models.dart';
 import '../../core/services/app_state.dart';
 import '../../core/theme/app_theme.dart';
 import '../schedule/agenda.dart';
+import '../companion/hub.dart';
 import '../schedule/schedule_screen.dart';
 import 'stage_guide.dart';
 import 'tide_cover.dart';
@@ -24,6 +25,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final s = ref.watch(bumpAppProvider.select((state) => (
       config: state.config, checkups: state.checkups, medicine: state.medicine,
       upcoming: state.upcoming, overdueCheckup: state.overdueCheckup,
+      tasks: state.checklist.where((e) => e.category == 'dad' && !e.isChecked).length,
       today: state.todayDateKey,
     )));
     final cfg = s.config;
@@ -49,6 +51,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 Expanded(child: Text('今日安排', style: title)),
                 TextButton(onPressed: () => context.go('/schedule'), child: const Text('全部 ›')),
               ]),
+              if (cfg.role == 'dad')
+                ListTile(contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.people_outline),
+                  title: Text(s.tasks == 0 ? '家庭协作' : '家庭协作 · ${s.tasks} 项待办'),
+                  subtitle: const Text('查看共享日记与陪伴任务'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const Hub(initial: 1)))),
               if (entries.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 14),
                 child: Text('今天没有用药或产检安排')),
               for (final entry in entries.take(3)) AgendaRow(entry, privateLabel: true),

@@ -186,6 +186,22 @@ void main() {
     expect(sandbox.listSync(recursive: true).whereType<File>(), isEmpty);
   });
 
+  test('invalid JPEG is rejected before making any request', () async {
+    final file = await File('${sandbox.path}/invalid.jpg').writeAsBytes([255,216,255,0,0]);
+    var requests = 0;
+    server.listen((request) async {
+      requests++;
+      await request.response.close();
+    });
+    final result = await AiService().analyzeCheckupReport(
+      config: PregnancyConfig.initial().copyWith(aiBaseUrl: url, aiApiKey: 'test'),
+      checkupTitle: 'test',
+      imagePath: file.path,
+    );
+    expect(requests,0);
+    expect(AiService.isReportResponse(result),isFalse);
+  });
+
   test('AI sends a bounded JPEG without overwriting the report', () async {
     final original = img.encodePng(img.Image(width: 2400, height: 600));
     final file =
@@ -205,6 +221,7 @@ void main() {
       imagePath: file.path,
     );
     expect(result, startsWith('ok'));
+    expect(AiService.isReportResponse(result),isTrue);
     expect(data, startsWith('data:image/jpeg;base64,'));
     final decoded = img.decodeJpg(base64Decode(data.split(',').last))!;
     expect([decoded.width, decoded.height], [1600, 400]);

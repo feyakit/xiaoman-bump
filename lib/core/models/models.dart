@@ -428,7 +428,9 @@ class CheckupItem {
         'isCompleted': isCompleted,
         'reportImagePaths': reportImagePaths,
         'aiAnalysis': aiAnalysis,
-        if (analysisSource != null) 'analysisSource': analysisSource,
+        // Paths change during encrypted backup restore and family sync.
+        if (analysisSource != null && reportImagePaths.contains(analysisSource))
+          'analysisImageIndex': reportImagePaths.lastIndexOf(analysisSource!),
         'note': note,
       };
 
@@ -446,7 +448,11 @@ class CheckupItem {
             .map((e) => e as String)
             .toList(),
         aiAnalysis: json['aiAnalysis'] as String?,
-        analysisSource: json['analysisSource'] as String?,
+        analysisSource: switch (json['analysisImageIndex']) {
+          final int i when i >= 0 =>
+            (json['reportImagePaths'] as List?)?.elementAtOrNull(i) as String?,
+          _ => null,
+        },
         note: json['note'] as String?,
       );
 }
